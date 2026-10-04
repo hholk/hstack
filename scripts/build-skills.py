@@ -30,6 +30,29 @@ def replace_skill_name(skill_file: Path, new_name: str, description: str) -> Non
     skill_file.write_text(text, encoding="utf-8")
 
 
+def preserve_ask_matt_retro(skill_file: Path, source_snapshot: Path) -> None:
+    text = skill_file.read_text(encoding="utf-8")
+    source_snapshot.write_text(text, encoding="utf-8")
+    old = (
+        "Its post-mortem hands off to **`/improve-codebase-architecture`** "
+        "when the real finding is that there's no good seam to lock the bug down."
+    )
+    curated = (
+        "Once the fix is in, run **`/retro`** in the same session to ask what "
+        "would have prevented the bug; where the real finding is that there's "
+        "no good seam to lock it down, that's a job for "
+        "**`/improve-codebase-architecture`**."
+    )
+    if old in text:
+        text = text.replace(old, curated, 1)
+    elif curated not in text:
+        raise SystemExit(
+            "The upstream ask-matt guidance changed. Review it before refreshing "
+            "the local /retro curation."
+        )
+    skill_file.write_text(text, encoding="utf-8")
+
+
 def build(pstack: Path, matt: Path) -> None:
     output = ROOT / "skills"
     local = output / "local"
@@ -66,6 +89,11 @@ def build(pstack: Path, matt: Path) -> None:
                 continue
             if source.is_dir():
                 copy_tree(source, output / category.name / source.name)
+
+    preserve_ask_matt_retro(
+        output / "engineering" / "ask-matt" / "SKILL.md",
+        ROOT / "curation" / "sources" / "matt-ask-matt.md",
+    )
 
     tdd_source = matt_skills / "engineering" / "tdd"
     tdd_target = output / "tdd"

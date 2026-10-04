@@ -6,48 +6,67 @@ disable-model-invocation: true
 
 # Test-driven development
 
-Use this skill when the user asks for TDD or test-first work. For a bug fix,
-use it when the broken behavior has a clear, cheap local test target. Skip a
-new failing test when the path is unclear, expensive, integration-heavy,
-production-only, or would need brittle mocks or broad fixture churn. Explain
-that choice and use the closest useful verification instead.
+TDD is the red → green loop. This skill is the reference that makes that loop
+produce tests worth keeping: what a good test is, where tests go, the
+anti-patterns, and the rules of the loop. Consult it before and during each
+cycle.
 
-Work in vertical red-green slices: one observable behavior, one test, one
-minimal implementation, then the next slice. Do not write all tests first.
+Use it when the user asks for TDD or test-first work, or when a bug has a
+clear, cheap local test target. Skip a new failing test when the path is
+unclear, expensive, integration-heavy, production-only, or would need brittle
+mocks or broad fixture churn. Explain why and choose the closest useful
+verification instead.
 
-## Workflow
+When exploring the codebase, read `GLOSSARY.md` if it exists so test names and
+interface vocabulary match the project's domain language, and respect ADRs in
+the area you're touching.
 
-1. Understand the intended behavior, current behavior, affected path, and
-   smallest useful reproduction. Read the project's glossary and relevant
-   architecture decisions when present.
-2. Identify the public interface, or seam, where behavior can be observed. For
-   a new feature, agree on the important seams with the user before writing
-   tests.
-3. Write the smallest test that would have caught the defect or specifies the
-   requested behavior. Assert an independently known result through the
-   public interface.
-4. Run the test and confirm it fails for the intended reason. Fix the test if
-   it passes already or fails for an unrelated reason.
-5. Make the smallest implementation change that makes the test pass. Rerun it
-   after the change.
-6. Run the closest relevant existing checks when the change has broader risk.
-   Keep refactoring separate from the red-green loop.
-7. If a failing test is impractical, state why and use the closest executable
-   check, such as a focused script, manual reproduction, browser run, or
-   integration check.
+## What a good test is
 
-## Test quality
+Tests verify behavior through public interfaces, not implementation details.
+A good test reads like a specification: "user can checkout with valid cart"
+tells you exactly what capability exists, and survives refactors because it
+doesn't care about internals.
 
-- Test behavior through public interfaces, not private methods or internal
-  collaborators. Choose seams that survive refactors.
-- Keep expected values independent from the implementation. Avoid assertions
-  that recompute the result or pass by construction.
-- Avoid tests coupled to implementation details, tautological expectations,
-  timing, unrelated global state, or mocks that reproduce the code under test.
-- Keep each test focused on one behavior. Add sibling coverage only when the
-  observed failure exposes a broader class of defects.
-- Do not weaken assertions to accommodate an implementation that violates the
-  intended behavior.
+See [tests.md](./tests.md) for examples and [mocking.md](./mocking.md) for
+mocking guidelines.
 
-For examples of test placement and mocking, read [tests.md](./tests.md) and
-[mocking.md](./mocking.md).
+## Seams: where tests go
+
+A **seam** is the public boundary where behavior can be observed without
+reaching inside. Tests live at seams, never against internals. For new feature
+work, agree on the important seams with the user before writing tests.
+
+When the shape of an interface is itself in question, consult the
+`codebase-design` skill for its shared vocabulary around modules, interfaces,
+depth, seams, adapters, and locality.
+
+## Anti-patterns
+
+- **Implementation-coupled**: mocks internal collaborators, tests private
+  methods, or verifies through a side channel. The test breaks when code is
+  refactored even though behavior has not changed.
+- **Tautological**: the assertion recomputes the expected value the way the
+  code does (`expect(add(a, b)).toBe(a + b)`), so it passes by construction.
+  Expected values come from an independent source such as a literal, worked
+  example, or specification.
+- **Horizontal slicing**: writing all tests first, then all implementation.
+  Bulk tests verify imagined behavior. Work in vertical slices so each test
+  responds to what the previous cycle taught you.
+
+## Rules of the loop
+
+- **Red before green.** Write a failing test, then only enough code to pass it.
+  Do not anticipate future tests or add speculative features.
+- **One slice at a time.** One seam, one test, one minimal implementation per
+  cycle.
+- **Refactoring is separate.** Keep it out of the red-green implementation
+  loop and handle it during review.
+- **Keep the regression focused.** If a failure exposes a broader class of
+  problems, land the focused path first, then consider sibling coverage.
+- **Preserve intent.** Do not weaken assertions or change tests to match an
+  implementation that violates the expected behavior.
+
+If a failing-before check is impractical, state the reason and report the
+closest executable check used instead. Report the observed evidence, not only
+the result.
