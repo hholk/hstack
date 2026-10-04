@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+git clone --depth 1 https://github.com/backnotprop/pstack.git "$TMP_DIR/pstack"
+git clone --depth 1 https://github.com/mattpocock/skills.git "$TMP_DIR/matt-pocock-skills"
+
+python3 "$ROOT/scripts/build-skills.py" \
+  --pstack "$TMP_DIR/pstack" \
+  --matt "$TMP_DIR/matt-pocock-skills"

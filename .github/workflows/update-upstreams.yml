@@ -1,0 +1,30 @@
+name: Update upstream skills
+
+on:
+  schedule:
+    - cron: "17 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refresh skills from upstream
+        run: bash scripts/sync-upstreams.sh
+      - name: Open an update pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: automation/update-upstream-skills
+          delete-branch: true
+          commit-message: "chore: refresh upstream agent skills"
+          title: "chore: refresh upstream agent skills"
+          body: |
+            Refreshes the vendored skills from both upstream repositories.
+
+            Review changes to the curated `tdd` skill before merging. Run the
+            repository's targeted validation after reviewing the generated diff.

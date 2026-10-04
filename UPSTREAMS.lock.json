@@ -1,0 +1,15 @@
+{
+  "sources": [
+    {
+      "name": "pstack",
+      "repository": "https://github.com/backnotprop/pstack",
+      "commit": "157aae39a733135e93d8b5b19ff62c6a84b0ad56"
+    },
+    {
+      "name": "matt-pocock-skills",
+      "repository": "https://github.com/mattpocock/skills",
+      "commit": "24fe0ef7737efae15c87225755e9f6f5965e4888"
+    }
+  ],
+  "skill_count": 84
+}
