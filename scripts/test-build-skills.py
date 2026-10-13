@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""Regression tests for the deterministic hstack upstream skill builder."""
+
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import re
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+builder_spec = importlib.util.spec_from_file_location(
+    "build_skills", Path(__file__).resolve().with_name("build-skills.py")
+)
+assert builder_spec is not None and builder_spec.loader is not None
+build_skills = importlib.util.module_from_spec(builder_spec)
+sys.modules[builder_spec.name] = build_skills
+builder_spec.loader.exec_module(build_skills)
+
+
+PSTACK_COMMIT = "a" * 40
+MATT_COMMIT = "b" * 40
+GUIDES = [
+    "01-setup.md",
+    "02-poteto-mode.md",
+    "06-verify-and-ship.md",
+    "07-overnight.md",
+    "08-principles.md",
+    "09-make-it-yours.md",
+    "10-recipes-and-pitfalls.md",
+]
+
+
+def write(path: Path, contents: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(contents, encoding="utf-8")
+
+
+def file_snapshot(root: Path) -> dict[str, str]:
+    result = {}
+    for path in sorted(root.rglob("*")):
+        if path.is_file():
+            result[str(path.relative_to(root))] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return result
+
+
+def make_fixture(root: Path) -> tuple[Path, Path]:
+    pstack = root / "pstack"
+    matt = root / "matt"
+    write(pstack / "LICENSE", "pstack license\n")
+    write(matt / "LICENSE", "matt license\n")
+    write(pstack / "README.md", "# pstack\n")
+
+    links = ["[README](../../README.md)"]
+    links.extend(f"[guide {name}](../../docs/guide/{name})" for name in GUIDES)
+    help_text = (
+        "---\nname: poteto-help\ndescription: test\n---\n"
+        "The links here point into the installed plugin, which the user may not "
+        "be able to open, so give the user the file's public copy: "
+        "`https://github.com/cursor/plugins/blob/main/pstack/` followed by its path.\n"
+        + " ".join(links)
+        + "\n[`/teach`](../teach/SKILL.md)\nUse `/teach` for this pstack skill.\n"
+    )
+    write(pstack / "skills/poteto-help/SKILL.md", help_text)
+    write(
+        pstack / "skills/poteto-help/references/prompting.md",
+        "Ask `/teach` to explain the implementation.\n",
+    )
+    write(
+        pstack / "skills/poteto-help/references/recipes.md",
+        "Try `/teach me why`.\n",
+    )
+    for guide in GUIDES:
+        write(pstack / "docs/guide" / guide, f"# {guide}\n")
+
+    write(
+        pstack / "skills/teach/SKILL.md",
+        "---\nname: teach\ndescription: Explain code.\n---\n",
+    )
+    write(pstack / "skills/tdd/SKILL.md", "---\nname: pstack-tdd\n---\n")
+    write(
+        matt / "skills/engineering/ask-matt/SKILL.md",
+        "---\nname: ask-matt\n---\nIts post-mortem hands off to "
+        "**`/improve-codebase-architecture`** when the real finding is that "
+        "there's no good seam to lock the bug down.\n",
+    )
+    write(matt / "skills/engineering/tdd/SKILL.md", "---\nname: matt-tdd\n---\n")
+    write(
+        matt / "skills/productivity/teach/SKILL.md",
+        "---\nname: teach\ndescription: Teach over time.\n---\nCall `/teach`.\n",
+    )
+    write(root / "curation/setup-hstack.md", "---\nname: setup-hstack\n---\n")
+    write(root / "curation/tdd.md", "---\nname: tdd\n---\n")
+    (root / "curation/sources").mkdir(parents=True)
+    return pstack, matt
+
+
+class BuildSkillsTest(unittest.TestCase):
+    def test_curates_pstack_help_links_and_is_repeatable(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            pstack, matt = make_fixture(root)
+            custom = root / "skills/local/custom/SKILL.md"
+            write(custom, "---\nname: custom\n---\n")
+
+            with (
+                mock.patch.object(build_skills, "ROOT", root),
+                mock.patch.object(
+                    build_skills,
+                    "git_commit",
+                    side_effect=[PSTACK_COMMIT, MATT_COMMIT, PSTACK_COMMIT, MATT_COMMIT],
+                ),
+            ):
+                build_skills.build(pstack, matt)
+                first = file_snapshot(root)
+                build_skills.build(pstack, matt)
+                second = file_snapshot(root)
+
+            self.assertEqual(first, second)
+            help_file = root / "skills/poteto-help/SKILL.md"
+            text = help_file.read_text(encoding="utf-8")
+            source_base = f"https://github.com/backnotprop/pstack/blob/{PSTACK_COMMIT}/"
+            self.assertIn(f"public pstack source at `{source_base}`", text)
+            self.assertIn(f"]({source_base}README.md)", text)
+            for guide in GUIDES:
+                self.assertIn(f"]({source_base}docs/guide/{guide})", text)
+            self.assertNotIn("../../docs/guide/", text)
+            self.assertNotIn("../../README.md", text)
+            self.assertIn("[`/teach-code`](../teach-code/SKILL.md)", text)
+            self.assertNotRegex(text, r"(?<![\w-])/teach(?![\w-])")
+
+            for path in (root / "skills/poteto-help").rglob("*.md"):
+                reference = path.read_text(encoding="utf-8")
+                self.assertNotRegex(reference, r"(?<![\w-])/teach(?![\w-])")
+
+            self.assertEqual(
+                (root / "skills/teach-code/SKILL.md").read_text(encoding="utf-8").splitlines()[1],
+                "name: teach-code",
+            )
+            matt_teach = root / "skills/productivity/teach/SKILL.md"
+            self.assertTrue(matt_teach.is_file())
+            self.assertIn("name: teach", matt_teach.read_text(encoding="utf-8"))
+            self.assertIn("/teach`", matt_teach.read_text(encoding="utf-8"))
+            self.assertTrue(custom.is_file())
+            self.assertEqual((root / "LICENSES/pstack-MIT.txt").read_text(), "pstack license\n")
+            self.assertEqual((root / "LICENSES/matt-pocock-skills-MIT.txt").read_text(), "matt license\n")
+
+
+if __name__ == "__main__":
+    unittest.main()

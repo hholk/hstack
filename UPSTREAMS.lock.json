@@ -3,13 +3,13 @@
     {
       "name": "pstack",
       "repository": "https://github.com/backnotprop/pstack",
-      "commit": "157aae39a733135e93d8b5b19ff62c6a84b0ad56"
+      "commit": "fce11a3442cfd59a21136de0b7010474c6a10ef5"
     },
     {
       "name": "matt-pocock-skills",
       "repository": "https://github.com/mattpocock/skills",
-      "commit": "24fe0ef7737efae15c87225755e9f6f5965e4888"
+      "commit": "49dd158d1076134a641b33efb035946536778336"
     }
   ],
-  "skill_count": 84
+  "skill_count": 90
 }

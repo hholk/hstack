@@ -11,6 +11,13 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+PSTACK_HELP_PREFIX = "https://github.com/cursor/plugins/blob/main/pstack/"
+
+
+def git_commit(repository: Path) -> str:
+    return subprocess.check_output(
+        ["git", "-C", str(repository), "rev-parse", "HEAD"], text=True
+    ).strip()
 
 
 def copy_tree(source: Path, destination: Path) -> None:
@@ -53,7 +60,75 @@ def preserve_ask_matt_retro(skill_file: Path, source_snapshot: Path) -> None:
     skill_file.write_text(text, encoding="utf-8")
 
 
+def curate_pstack_help(help_dir: Path, pstack: Path, pstack_commit: str) -> None:
+    """Keep pstack-help links valid in hstack's installed skill tree."""
+    if not help_dir.is_dir():
+        raise SystemExit(f"Missing pstack help skill directory: {help_dir}")
+    source_base = f"https://github.com/backnotprop/pstack/blob/{pstack_commit}/"
+    source_root = pstack.resolve()
+    teach_target = (help_dir.parent / "teach-code" / "SKILL.md").resolve()
+    if not teach_target.is_file():
+        raise SystemExit(f"Missing curated pstack teach skill: {teach_target}")
+    old_guidance = (
+        "The links here point into the installed plugin, which the user may not "
+        "be able to open, so give the user the file's public copy: "
+        f"`{PSTACK_HELP_PREFIX}` followed by its path."
+    )
+    new_guidance = (
+        "Links to included skills point into the installed hstack tree; when a "
+        "user cannot open one, give them its public pstack source at "
+        f"`{source_base}` followed by the upstream skill path. The README and "
+        "guide links point directly to their verified, commit-pinned sources."
+    )
+
+    for markdown_file in sorted(help_dir.rglob("*.md")):
+        text = markdown_file.read_text(encoding="utf-8")
+
+        def link_to_pinned_source(match: re.Match[str]) -> str:
+            target = match.group(1)
+            path, separator, fragment = target.partition("#")
+            if path != "../../README.md" and not path.startswith("../../docs/guide/"):
+                return match.group(0)
+
+            upstream_path = path.removeprefix("../../")
+            resolved = (source_root / upstream_path).resolve()
+            if source_root not in resolved.parents or not resolved.is_file():
+                raise SystemExit(
+                    f"pstack help references a missing upstream file: {upstream_path}"
+                )
+            url = f"{source_base}{upstream_path}"
+            if separator:
+                url += f"#{fragment}"
+            return f"]({url})"
+
+        text = re.sub(r"\]\(([^)]+)\)", link_to_pinned_source, text)
+
+        if markdown_file == help_dir / "SKILL.md":
+            if old_guidance in text:
+                text = text.replace(old_guidance, new_guidance, 1)
+            elif new_guidance not in text:
+                raise SystemExit(
+                    "The pstack help source-link guidance changed. Review it "
+                    "before refreshing the local curation."
+                )
+
+            old_teach_link = "../teach/SKILL.md"
+            new_teach_link = "../teach-code/SKILL.md"
+            if old_teach_link in text:
+                text = text.replace(old_teach_link, new_teach_link)
+            elif new_teach_link not in text:
+                raise SystemExit(
+                    "The pstack help teach link changed. Review it before "
+                    "refreshing the local curation."
+                )
+
+        text = re.sub(r"/teach(?![\w-])", "/teach-code", text)
+        markdown_file.write_text(text, encoding="utf-8")
+
+
 def build(pstack: Path, matt: Path) -> None:
+    pstack_commit = git_commit(pstack)
+    matt_commit = git_commit(matt)
     output = ROOT / "skills"
     local = output / "local"
     preserved_local = ROOT / ".skills-local-preserved"
@@ -80,6 +155,8 @@ def build(pstack: Path, matt: Path) -> None:
         "teach-code",
         "Explain how code works and why it is structured that way. Use when the user asks to understand a change, subsystem, or code path.",
     )
+
+    curate_pstack_help(output / "poteto-help", pstack, pstack_commit)
 
     for category in sorted(matt_skills.iterdir()):
         if not category.is_dir():
@@ -143,16 +220,12 @@ def build(pstack: Path, matt: Path) -> None:
             {
                 "name": "pstack",
                 "repository": "https://github.com/backnotprop/pstack",
-                "commit": subprocess.check_output(
-                    ["git", "-C", str(pstack), "rev-parse", "HEAD"], text=True
-                ).strip(),
+                "commit": pstack_commit,
             },
             {
                 "name": "matt-pocock-skills",
                 "repository": "https://github.com/mattpocock/skills",
-                "commit": subprocess.check_output(
-                    ["git", "-C", str(matt), "rev-parse", "HEAD"], text=True
-                ).strip(),
+                "commit": matt_commit,
             },
         ],
         "skill_count": len(names),
