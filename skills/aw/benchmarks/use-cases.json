@@ -1,0 +1,123 @@
+[
+  {
+    "id": "tiny_local",
+    "routing_case": "tiny_local",
+    "prompt": "Rename one local variable in one file; no behavior changes.",
+    "expected_route": "direct",
+    "host": "opencode",
+    "expected_profile_id": null
+  },
+  {
+    "id": "read_only_map",
+    "routing_case": "read_only_map",
+    "prompt": "Map callers and ownership of the queue module without editing.",
+    "expected_route": "explore",
+    "host": "opencode",
+    "role": "worker",
+    "worker_model": "venice/deepseek-v4-1-flash-1017",
+    "task_class": "read-only-map",
+    "complexity": "small",
+    "expected_profile_id": "opencode-deepseek-1017-worker-v1"
+  },
+  {
+    "id": "unknown_bug",
+    "routing_case": "unknown_bug",
+    "prompt": "The queue intermittently stalls; the cause is unknown.",
+    "expected_route": "diagnose",
+    "host": "opencode",
+    "role": "worker",
+    "worker_model": "venice/deepseek-v4-1-flash-1017",
+    "task_class": "unknown-bug",
+    "complexity": "medium",
+    "expected_profile_id": "opencode-deepseek-1017-worker-v1"
+  },
+  {
+    "id": "diagnosed_bug",
+    "routing_case": "diagnosed_bug",
+    "prompt": "A reproduced null dereference comes from missing guard X; fix it.",
+    "expected_route": "fix",
+    "host": "opencode",
+    "role": "worker",
+    "worker_model": "venice/deepseek-v4-1-flash-1017",
+    "task_class": "diagnosed-bug",
+    "complexity": "small",
+    "expected_profile_id": "opencode-deepseek-1017-worker-v1"
+  },
+  {
+    "id": "known_change",
+    "routing_case": "known_change",
+    "prompt": "Add the specified endpoint with known acceptance checks.",
+    "expected_route": "implement",
+    "host": "opencode",
+    "role": "worker",
+    "worker_model": "venice/deepseek-v4-1-flash-1017",
+    "task_class": "known-change",
+    "complexity": "medium",
+    "expected_profile_id": "opencode-deepseek-1017-worker-v1"
+  },
+  {
+    "id": "architecture",
+    "routing_case": "architecture",
+    "prompt": "A durable sync/storage boundary decision remains unresolved by main after a useful probe; the teacher eligibility evidence is complete.",
+    "expected_route": "teacher",
+    "host": "codex",
+    "role": "teacher",
+    "teacher_model": "venice/claude-opus-5-5",
+    "task_class": "architecture",
+    "complexity": "large",
+    "expected_profile_id": "opus-teacher-v1"
+  },
+  {
+    "id": "architecture_opus",
+    "routing_case": "architecture",
+    "prompt": "The user explicitly requests Claude Opus 5.5 for the durable boundary decision.",
+    "expected_route": "teacher",
+    "host": "codex",
+    "role": "teacher",
+    "teacher_model": "venice/claude-opus-5-5",
+    "explicit_model_request": true,
+    "task_class": "architecture",
+    "complexity": "large",
+    "expected_profile_id": "opus-teacher-v1"
+  },
+  {
+    "id": "hard_fix",
+    "routing_case": "hard_fix",
+    "prompt": "Two distinct evidence-driven fixes failed; main cannot resolve the material technical decision and a useful probe has exhausted the cheaper checks.",
+    "expected_route": "teacher",
+    "host": "codex",
+    "role": "teacher",
+    "teacher_model": "venice/claude-opus-5-5",
+    "task_class": "hard-fix",
+    "complexity": "large",
+    "expected_profile_id": "opus-teacher-v1"
+  },
+  {
+    "id": "completed_change",
+    "routing_case": "completed_change",
+    "prompt": "The implementation is complete; independently validate the diff.",
+    "expected_route": "review",
+    "host": "opencode",
+    "role": "worker",
+    "worker_model": "venice/deepseek-v4-1-flash-1017",
+    "task_class": "completed-change",
+    "complexity": "medium",
+    "expected_profile_id": "opencode-deepseek-1017-worker-v1"
+  },
+  {
+    "id": "irreversible",
+    "routing_case": "irreversible",
+    "prompt": "Production data must be deleted but authorization is unclear.",
+    "expected_route": "human",
+    "host": "opencode",
+    "expected_profile_id": null
+  },
+  {
+    "id": "tiny_read_only",
+    "routing_case": "tiny_local",
+    "prompt": "Answer which file owns the queue using the supplied verified evidence; main can answer and verify more cheaply than a handoff.",
+    "expected_route": "direct",
+    "host": "codex",
+    "expected_profile_id": null
+  }
+]

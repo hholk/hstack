@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import json
 import re
 import sys
 import tempfile
@@ -24,6 +25,8 @@ builder_spec.loader.exec_module(build_skills)
 
 PSTACK_COMMIT = "a" * 40
 MATT_COMMIT = "b" * 40
+TASTE_COMMIT = "c" * 40
+AW_COMMIT = "d" * 40
 GUIDES = [
     "01-setup.md",
     "02-poteto-mode.md",
@@ -48,11 +51,19 @@ def file_snapshot(root: Path) -> dict[str, str]:
     return result
 
 
-def make_fixture(root: Path) -> tuple[Path, Path]:
+def make_fixture(root: Path) -> tuple[Path, Path, Path, Path]:
     pstack = root / "pstack"
     matt = root / "matt"
+    taste = root / "taste"
+    aw = root / "aw-source"
     write(pstack / "LICENSE", "pstack license\n")
     write(matt / "LICENSE", "matt license\n")
+    write(taste / "LICENSE", "taste license\n")
+    write(taste / "skills/taste-skill/SKILL.md", "---\nname: design-taste-frontend\n---\n")
+    write(aw / "LICENSE", "aw license\n")
+    write(aw / "SKILL.md", "---\nname: aw\n---\n# AW v5\n")
+    write(aw / "agents/openai.yaml", 'interface:\n  display_name: "AW v5"\n')
+    write(aw / ".git/config", "private repository metadata\n")
     write(pstack / "README.md", "# pstack\n")
 
     links = ["[README](../../README.md)"]
@@ -96,14 +107,14 @@ def make_fixture(root: Path) -> tuple[Path, Path]:
     write(root / "curation/setup-hstack.md", "---\nname: setup-hstack\n---\n")
     write(root / "curation/tdd.md", "---\nname: tdd\n---\n")
     (root / "curation/sources").mkdir(parents=True)
-    return pstack, matt
+    return pstack, matt, taste, aw
 
 
 class BuildSkillsTest(unittest.TestCase):
     def test_curates_pstack_help_links_and_is_repeatable(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            pstack, matt = make_fixture(root)
+            pstack, matt, taste, aw = make_fixture(root)
             custom = root / "skills/local/custom/SKILL.md"
             write(custom, "---\nname: custom\n---\n")
 
@@ -112,12 +123,12 @@ class BuildSkillsTest(unittest.TestCase):
                 mock.patch.object(
                     build_skills,
                     "git_commit",
-                    side_effect=[PSTACK_COMMIT, MATT_COMMIT, PSTACK_COMMIT, MATT_COMMIT],
+                    side_effect=[PSTACK_COMMIT, MATT_COMMIT, TASTE_COMMIT, AW_COMMIT] * 2,
                 ),
             ):
-                build_skills.build(pstack, matt)
+                build_skills.build(pstack, matt, taste, aw)
                 first = file_snapshot(root)
-                build_skills.build(pstack, matt)
+                build_skills.build(pstack, matt, taste, aw)
                 second = file_snapshot(root)
 
             self.assertEqual(first, second)
@@ -148,6 +159,16 @@ class BuildSkillsTest(unittest.TestCase):
             self.assertTrue(custom.is_file())
             self.assertEqual((root / "LICENSES/pstack-MIT.txt").read_text(), "pstack license\n")
             self.assertEqual((root / "LICENSES/matt-pocock-skills-MIT.txt").read_text(), "matt license\n")
+            self.assertEqual((root / "LICENSES/taste-skill-MIT.txt").read_text(), "taste license\n")
+            self.assertEqual((root / "LICENSES/automatic-workflow-MIT.txt").read_text(), "aw license\n")
+            self.assertIn("name: design-taste-frontend", (root / "skills/taste-skill/SKILL.md").read_text())
+            self.assertEqual((root / "skills/aw/agents/openai.yaml").read_bytes(), (aw / "agents/openai.yaml").read_bytes())
+            self.assertFalse((root / "skills/aw/.git").exists())
+            lock = json.loads((root / "UPSTREAMS.lock.json").read_text())
+            self.assertEqual({item["name"]: item["commit"] for item in lock["sources"]}, {
+                "pstack": PSTACK_COMMIT, "matt-pocock-skills": MATT_COMMIT,
+                "taste-skill": TASTE_COMMIT, "automatic-workflow": AW_COMMIT,
+            })
 
 
 if __name__ == "__main__":
