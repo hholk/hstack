@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build hstack's installable skills from two upstream checkouts."""
+"""Build hstack's installable skills from the upstream checkouts."""
 
 from __future__ import annotations
 
@@ -8,22 +8,30 @@ import json
 import re
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PSTACK_HELP_PREFIX = "https://github.com/cursor/plugins/blob/main/pstack/"
 
 
-def git_commit(repository: Path) -> str:
-    return subprocess.check_output(
-        ["git", "-C", str(repository), "rev-parse", "HEAD"], text=True
-    ).strip()
-
-
 def copy_tree(source: Path, destination: Path) -> None:
     if not source.is_dir():
         raise SystemExit(f"Missing upstream skill directory: {source}")
     shutil.copytree(source, destination, dirs_exist_ok=True)
+
+
+def copy_skill_root(source: Path, destination: Path) -> None:
+    """Copy a repo that is itself a skill, skipping VCS metadata."""
+    destination.mkdir(parents=True)
+    for entry in sorted(source.iterdir()):
+        if entry.name == ".git":
+            continue
+        target = destination / entry.name
+        if entry.is_dir():
+            copy_tree(entry, target)
+        else:
+            shutil.copy2(entry, target)
 
 
 def replace_skill_name(skill_file: Path, new_name: str, description: str) -> None:
@@ -58,6 +66,13 @@ def preserve_ask_matt_retro(skill_file: Path, source_snapshot: Path) -> None:
             "the local /retro curation."
         )
     skill_file.write_text(text, encoding="utf-8")
+
+
+def git_commit(repository: Path) -> str:
+    return subprocess.check_output(
+        ["git", "-C", str(repository), "rev-parse", "HEAD"], text=True
+    ).strip()
+
 
 
 def curate_pstack_help(help_dir: Path, pstack: Path, pstack_commit: str) -> None:
@@ -126,119 +141,147 @@ def curate_pstack_help(help_dir: Path, pstack: Path, pstack_commit: str) -> None
         markdown_file.write_text(text, encoding="utf-8")
 
 
-def build(pstack: Path, matt: Path) -> None:
+
+def build(pstack: Path, matt: Path, taste: Path, aw: Path) -> None:
     pstack_commit = git_commit(pstack)
     matt_commit = git_commit(matt)
+    taste_commit = git_commit(taste)
+    aw_commit = git_commit(aw)
     output = ROOT / "skills"
     local = output / "local"
-    preserved_local = ROOT / ".skills-local-preserved"
-    if preserved_local.exists():
-        shutil.rmtree(preserved_local)
-    if local.exists():
-        shutil.move(str(local), str(preserved_local))
-    if output.exists():
-        shutil.rmtree(output)
-    output.mkdir(parents=True)
+    preserve_root = Path(tempfile.mkdtemp(prefix="hstack-local-"))
+    preserved_local = preserve_root / "local"
+    try:
+        if local.exists():
+            shutil.move(str(local), str(preserved_local))
+        if output.exists():
+            shutil.rmtree(output)
+        output.mkdir(parents=True)
 
-    pstack_skills = pstack / "skills"
-    matt_skills = matt / "skills"
-    for source in sorted(pstack_skills.iterdir()):
-        if not source.is_dir() or source.name in {"tdd", "teach"}:
-            continue
-        copy_tree(source, output / source.name)
-
-    teach_source = pstack_skills / "teach"
-    teach_target = output / "teach-code"
-    copy_tree(teach_source, teach_target)
-    replace_skill_name(
-        teach_target / "SKILL.md",
-        "teach-code",
-        "Explain how code works and why it is structured that way. Use when the user asks to understand a change, subsystem, or code path.",
-    )
-
-    curate_pstack_help(output / "poteto-help", pstack, pstack_commit)
-
-    for category in sorted(matt_skills.iterdir()):
-        if not category.is_dir():
-            continue
-        for source in sorted(category.iterdir()):
-            if source == matt_skills / "engineering" / "tdd":
+        pstack_skills = pstack / "skills"
+        matt_skills = matt / "skills"
+        for source in sorted(pstack_skills.iterdir()):
+            if not source.is_dir() or source.name in {"tdd", "teach"}:
                 continue
-            if source.is_dir():
-                copy_tree(source, output / category.name / source.name)
+            copy_tree(source, output / source.name)
 
-    preserve_ask_matt_retro(
-        output / "engineering" / "ask-matt" / "SKILL.md",
-        ROOT / "curation" / "sources" / "matt-ask-matt.md",
-    )
-
-    tdd_source = matt_skills / "engineering" / "tdd"
-    tdd_target = output / "tdd"
-    copy_tree(tdd_source, tdd_target)
-    (tdd_target / "SKILL.md").write_text(
-        (ROOT / "curation" / "tdd.md").read_text(encoding="utf-8"), encoding="utf-8"
-    )
-    for source_name, source_file in [
-        ("pstack-tdd.md", pstack_skills / "tdd" / "SKILL.md"),
-        ("matt-pocock-tdd.md", tdd_source / "SKILL.md"),
-    ]:
-        (ROOT / "curation" / "sources" / source_name).write_text(
-            source_file.read_text(encoding="utf-8"), encoding="utf-8"
+        teach_source = pstack_skills / "teach"
+        teach_target = output / "teach-code"
+        copy_tree(teach_source, teach_target)
+        replace_skill_name(
+            teach_target / "SKILL.md",
+            "teach-code",
+            "Explain how code works and why it is structured that way. Use when the user asks to understand a change, subsystem, or code path.",
         )
 
-    setup_target = output / "setup-hstack"
-    setup_target.mkdir(parents=True)
-    shutil.copyfile(ROOT / "curation" / "setup-hstack.md", setup_target / "SKILL.md")
+        curate_pstack_help(output / "poteto-help", pstack, pstack_commit)
 
-    if preserved_local.exists():
-        shutil.move(str(preserved_local), str(output / "local"))
+        for category in sorted(matt_skills.iterdir()):
+            if not category.is_dir():
+                continue
+            for source in sorted(category.iterdir()):
+                if source == matt_skills / "engineering" / "tdd":
+                    continue
+                if source.is_dir():
+                    copy_tree(source, output / category.name / source.name)
 
-    for markdown_file in output.rglob("*.md"):
-        original = markdown_file.read_text(encoding="utf-8")
-        normalized = original.rstrip() + "\n"
-        if normalized != original:
-            markdown_file.write_text(normalized, encoding="utf-8")
+        copy_tree(taste / "skills" / "taste-skill", output / "taste-skill")
 
-    names: dict[str, str] = {}
-    for skill_file in sorted(output.rglob("SKILL.md")):
-        text = skill_file.read_text(encoding="utf-8")
-        match = re.search(r"(?m)^name:\s*([^\n]+)$", text)
-        if not match:
-            raise SystemExit(f"Missing skill name in {skill_file}")
-        name = match.group(1).strip().strip("'\"")
-        if name in names:
-            raise SystemExit(f"Duplicate skill name {name}: {names[name]} and {skill_file}")
-        names[name] = str(skill_file.relative_to(ROOT))
+        copy_skill_root(aw, output / "aw")
 
-    licenses = ROOT / "LICENSES"
-    licenses.mkdir(exist_ok=True)
-    shutil.copyfile(pstack / "LICENSE", licenses / "pstack-MIT.txt")
-    shutil.copyfile(matt / "LICENSE", licenses / "matt-pocock-skills-MIT.txt")
+        preserve_ask_matt_retro(
+            output / "engineering" / "ask-matt" / "SKILL.md",
+            ROOT / "curation" / "sources" / "matt-ask-matt.md",
+        )
 
-    lock = {
-        "sources": [
-            {
-                "name": "pstack",
-                "repository": "https://github.com/backnotprop/pstack",
-                "commit": pstack_commit,
-            },
-            {
-                "name": "matt-pocock-skills",
-                "repository": "https://github.com/mattpocock/skills",
-                "commit": matt_commit,
-            },
-        ],
-        "skill_count": len(names),
-    }
-    (ROOT / "UPSTREAMS.lock.json").write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8")
+        tdd_source = matt_skills / "engineering" / "tdd"
+        tdd_target = output / "tdd"
+        copy_tree(tdd_source, tdd_target)
+        (tdd_target / "SKILL.md").write_text(
+            (ROOT / "curation" / "tdd.md").read_text(encoding="utf-8"), encoding="utf-8"
+        )
+        for source_name, source_file in [
+            ("pstack-tdd.md", pstack_skills / "tdd" / "SKILL.md"),
+            ("matt-pocock-tdd.md", tdd_source / "SKILL.md"),
+        ]:
+            (ROOT / "curation" / "sources" / source_name).write_text(
+                source_file.read_text(encoding="utf-8"), encoding="utf-8"
+            )
+
+        setup_target = output / "setup-hstack"
+        setup_target.mkdir(parents=True)
+        shutil.copyfile(ROOT / "curation" / "setup-hstack.md", setup_target / "SKILL.md")
+
+        if preserved_local.exists():
+            shutil.move(str(preserved_local), str(output / "local"))
+
+        for markdown_file in output.rglob("*.md"):
+            original = markdown_file.read_text(encoding="utf-8")
+            normalized = original.rstrip() + "\n"
+            if normalized != original:
+                markdown_file.write_text(normalized, encoding="utf-8")
+
+        names: dict[str, str] = {}
+        for skill_file in sorted(output.rglob("SKILL.md")):
+            text = skill_file.read_text(encoding="utf-8")
+            match = re.search(r"(?m)^name:\s*([^\n]+)$", text)
+            if not match:
+                raise SystemExit(f"Missing skill name in {skill_file}")
+            name = match.group(1).strip().strip("'\"")
+            if name in names:
+                raise SystemExit(f"Duplicate skill name {name}: {names[name]} and {skill_file}")
+            names[name] = str(skill_file.relative_to(ROOT))
+
+        licenses = ROOT / "LICENSES"
+        licenses.mkdir(exist_ok=True)
+        shutil.copyfile(pstack / "LICENSE", licenses / "pstack-MIT.txt")
+        shutil.copyfile(matt / "LICENSE", licenses / "matt-pocock-skills-MIT.txt")
+        shutil.copyfile(taste / "LICENSE", licenses / "taste-skill-MIT.txt")
+        shutil.copyfile(aw / "LICENSE", licenses / "automatic-workflow-MIT.txt")
+
+        lock = {
+            "sources": [
+                {
+                    "name": "pstack",
+                    "repository": "https://github.com/backnotprop/pstack",
+                    "commit": pstack_commit,
+                },
+                {
+                    "name": "matt-pocock-skills",
+                    "repository": "https://github.com/mattpocock/skills",
+                    "commit": matt_commit,
+                },
+                {
+                    "name": "taste-skill",
+                    "repository": "https://github.com/Leonxlnx/taste-skill",
+                    "commit": taste_commit,
+                },
+                {
+                    "name": "automatic-workflow",
+                    "repository": "https://github.com/hholk/automatic-workflow",
+                    "commit": aw_commit,
+                },
+            ],
+            "skill_count": len(names),
+        }
+        (ROOT / "UPSTREAMS.lock.json").write_text(
+            json.dumps(lock, indent=2) + "\n", encoding="utf-8"
+        )
+    finally:
+        if preserved_local.exists():
+            output.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(preserved_local), str(output / "local"))
+        shutil.rmtree(preserve_root)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--pstack", type=Path, required=True)
     parser.add_argument("--matt", type=Path, required=True)
+    parser.add_argument("--taste", type=Path, required=True)
+    parser.add_argument("--aw", type=Path, required=True)
     args = parser.parse_args()
-    build(args.pstack.resolve(), args.matt.resolve())
+    build(args.pstack.resolve(), args.matt.resolve(), args.taste.resolve(), args.aw.resolve())
 
 
 if __name__ == "__main__":

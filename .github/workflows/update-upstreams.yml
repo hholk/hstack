@@ -16,6 +16,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Refresh skills from upstream
         run: bash scripts/sync-upstreams.sh
+      - name: Verify generated skills and AW
+        run: |
+          python3 scripts/test-build-skills.py
+          python3 scripts/verify-aw.py
       - name: Test upstream skill curation
         run: python3 scripts/test-build-skills.py
       - name: Open an update pull request
@@ -26,7 +30,7 @@ jobs:
           commit-message: "chore: refresh upstream agent skills"
           title: "chore: refresh upstream agent skills"
           body: |
-            Refreshes the vendored skills from both upstream repositories.
+            Refreshes the vendored skills from all tracked upstream repositories.
 
             Review changes to the curated `tdd` skill before merging. Run the
             repository's targeted validation after reviewing the generated diff.
