@@ -92,8 +92,8 @@ def curate_pstack_help(help_dir: Path, pstack: Path, pstack_commit: str) -> None
     new_guidance = (
         "Links to included skills point into the installed hstack tree; when a "
         "user cannot open one, give them its public pstack source at "
-        f"`{source_base}` followed by the upstream skill path. The README and "
-        "guide links point directly to their verified, commit-pinned sources."
+        f"`{source_base}` followed by the upstream skill path. README and docs "
+        "links point directly to verified, commit-pinned sources."
     )
 
     for markdown_file in sorted(help_dir.rglob("*.md")):
@@ -102,7 +102,7 @@ def curate_pstack_help(help_dir: Path, pstack: Path, pstack_commit: str) -> None
         def link_to_pinned_source(match: re.Match[str]) -> str:
             target = match.group(1)
             path, separator, fragment = target.partition("#")
-            if path != "../../README.md" and not path.startswith("../../docs/guide/"):
+            if path != "../../README.md" and not path.startswith("../../docs/"):
                 return match.group(0)
 
             upstream_path = path.removeprefix("../../")

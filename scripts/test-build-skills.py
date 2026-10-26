@@ -66,7 +66,7 @@ def make_fixture(root: Path) -> tuple[Path, Path, Path, Path]:
     write(aw / ".git/config", "private repository metadata\n")
     write(pstack / "README.md", "# pstack\n")
 
-    links = ["[README](../../README.md)"]
+    links = ["[README](../../README.md)", "[Claude Code adapter](../../docs/harness/claude-code.md)"]
     links.extend(f"[guide {name}](../../docs/guide/{name})" for name in GUIDES)
     help_text = (
         "---\nname: poteto-help\ndescription: test\n---\n"
@@ -87,6 +87,7 @@ def make_fixture(root: Path) -> tuple[Path, Path, Path, Path]:
     )
     for guide in GUIDES:
         write(pstack / "docs/guide" / guide, f"# {guide}\n")
+    write(pstack / "docs/harness/claude-code.md", "# Claude Code adapter\n")
 
     write(
         pstack / "skills/teach/SKILL.md",
@@ -137,9 +138,11 @@ class BuildSkillsTest(unittest.TestCase):
             source_base = f"https://github.com/backnotprop/pstack/blob/{PSTACK_COMMIT}/"
             self.assertIn(f"public pstack source at `{source_base}`", text)
             self.assertIn(f"]({source_base}README.md)", text)
+            self.assertIn(f"]({source_base}docs/harness/claude-code.md)", text)
             for guide in GUIDES:
                 self.assertIn(f"]({source_base}docs/guide/{guide})", text)
             self.assertNotIn("../../docs/guide/", text)
+            self.assertNotIn("../../docs/harness/", text)
             self.assertNotIn("../../README.md", text)
             self.assertIn("[`/teach-code`](../teach-code/SKILL.md)", text)
             self.assertNotRegex(text, r"(?<![\w-])/teach(?![\w-])")
@@ -169,6 +172,47 @@ class BuildSkillsTest(unittest.TestCase):
                 "pstack": PSTACK_COMMIT, "matt-pocock-skills": MATT_COMMIT,
                 "taste-skill": TASTE_COMMIT, "automatic-workflow": AW_COMMIT,
             })
+
+    def test_pstack_help_rejects_missing_upstream_document(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            help_dir = root / "skills/poteto-help"
+            write(
+                help_dir / "SKILL.md",
+                "The links here point into the installed plugin, which the user may not "
+                "be able to open, so give the user the file's public copy: "
+                "`https://github.com/cursor/plugins/blob/main/pstack/` followed by its path. "
+                "[missing](../../docs/harness/missing.md)\n",
+            )
+            write(root / "skills/teach-code/SKILL.md", "teach\n")
+            pstack = root / "pstack"
+            pstack.mkdir()
+
+            with self.assertRaisesRegex(SystemExit, "missing upstream file: docs/harness/missing.md"):
+                build_skills.curate_pstack_help(help_dir, pstack, PSTACK_COMMIT)
+
+    def test_pstack_help_preserves_fragments_on_pinned_document_links(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            help_dir = root / "skills/poteto-help"
+            write(
+                help_dir / "SKILL.md",
+                "The links here point into the installed plugin, which the user may not "
+                "be able to open, so give the user the file's public copy: "
+                "`https://github.com/cursor/plugins/blob/main/pstack/` followed by its path. "
+                "[Claude Code adapter](../../docs/harness/claude-code.md#installation) "
+                "[`/teach`](../teach/SKILL.md)\n",
+            )
+            write(root / "skills/teach-code/SKILL.md", "teach\n")
+            pstack = root / "pstack"
+            write(pstack / "docs/harness/claude-code.md", "# Claude Code adapter\n")
+
+            build_skills.curate_pstack_help(help_dir, pstack, PSTACK_COMMIT)
+            text = (help_dir / "SKILL.md").read_text(encoding="utf-8")
+            self.assertIn(
+                f"](https://github.com/backnotprop/pstack/blob/{PSTACK_COMMIT}/docs/harness/claude-code.md#installation)",
+                text,
+            )
 
 
 if __name__ == "__main__":
