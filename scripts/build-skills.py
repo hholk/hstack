@@ -103,15 +103,22 @@ def rewrite_skill_references(output: Path, old: str, new: str) -> int:
 
 
 def apply_collision_renames(output: Path) -> None:
-    """Namespace imported skills that shadow a host agent's built-in skill name."""
+    """Namespace imported skills that shadow a host agent's built-in skill name.
+
+    Tolerant of an already-renamed tree, so it can also be re-applied to a host
+    installation that is not built from a clean output directory.
+    """
     for relative, new_name in RENAMES.items():
         source = output / relative
-        if not source.is_dir():
-            raise SystemExit(f"Missing imported skill to rename: {source}")
-        old_name = source.name
         target = source.with_name(new_name)
+        if not source.is_dir():
+            if target.is_dir():
+                rewrite_skill_references(output, source.name, new_name)
+                continue
+            raise SystemExit(f"Missing imported skill to rename: {source}")
         if target.exists():
             raise SystemExit(f"Rename target already exists: {target}")
+        old_name = source.name
         source.rename(target)
         skill_file = target / "SKILL.md"
         text = skill_file.read_text(encoding="utf-8")
