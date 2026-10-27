@@ -44,6 +44,24 @@ to installations. The Skills CLI does not schedule client-side updates, so
 explain how to schedule the appropriate update command if the user requests
 automatic updates on this machine.
 
+## Already-bundled upstreams
+
+hstack vendors upstream skill repositories (pinned in `UPSTREAMS.lock.json`:
+`pstack`, `mattpocock/skills`, `Leonxlnx/taste-skill`, `hholk/automatic-workflow`).
+Every skill of those upstreams ships inside hstack.
+
+So a host that also installs one of them separately holds each of those skills
+**twice** — two index rows per turn, and a name that resolves to whichever copy
+wins. After installing or updating hstack:
+
+1. List the host's own skills and look for names hstack also installs
+   (`find <skills-dir> -name SKILL.md`, compare `name:` in the frontmatter).
+2. Where the copies are identical (or one is clearly older), keep the hstack copy
+   and remove or archive the loose one. Reversible: archive, do not delete.
+3. Imported names that would collide with the host agent's own built-in skill are
+   namespaced with an `h-` prefix at build time (`h-code-review` in Hermes), so
+   the built-in keeps its bare name and both stay reachable.
+
 ## Source-specific setup
 
 Do not run every imported setup skill automatically. First ask which optional

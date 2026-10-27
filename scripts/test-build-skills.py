@@ -102,6 +102,14 @@ def make_fixture(root: Path) -> tuple[Path, Path, Path, Path]:
     )
     write(matt / "skills/engineering/tdd/SKILL.md", "---\nname: matt-tdd\n---\n")
     write(
+        matt / "skills/engineering/code-review/SKILL.md",
+        "---\nname: code-review\ndescription: Two-axis review.\n---\nReview the diff.\n",
+    )
+    write(
+        matt / "skills/engineering/implement/SKILL.md",
+        "---\nname: implement\n---\nOnce done, call the Skill tool with \"code-review\" to review.\n",
+    )
+    write(
         matt / "skills/productivity/teach/SKILL.md",
         "---\nname: teach\ndescription: Teach over time.\n---\nCall `/teach`.\n",
     )
@@ -172,6 +180,54 @@ class BuildSkillsTest(unittest.TestCase):
                 "pstack": PSTACK_COMMIT, "matt-pocock-skills": MATT_COMMIT,
                 "taste-skill": TASTE_COMMIT, "automatic-workflow": AW_COMMIT,
             })
+
+    def test_namespaces_names_that_shadow_a_host_builtin(self) -> None:
+        """`code-review` exists in Hermes itself: the import is renamed, not duplicated."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            pstack, matt, taste, aw = make_fixture(root)
+
+            with (
+                mock.patch.object(build_skills, "ROOT", root),
+                mock.patch.object(
+                    build_skills,
+                    "git_commit",
+                    side_effect=[PSTACK_COMMIT, MATT_COMMIT, TASTE_COMMIT, AW_COMMIT],
+                ),
+            ):
+                build_skills.build(pstack, matt, taste, aw)
+
+            renamed = root / "skills/engineering/h-code-review/SKILL.md"
+            self.assertTrue(renamed.is_file())
+            self.assertFalse((root / "skills/engineering/code-review").exists())
+            self.assertIn("name: h-code-review", renamed.read_text(encoding="utf-8"))
+            self.assertIn(
+                'Skill tool with "h-code-review"',
+                (root / "skills/engineering/implement/SKILL.md").read_text(encoding="utf-8"),
+            )
+            for stale in ("`code-review`", '"/code-review'):
+                self.assertNotIn(stale, renamed.read_text(encoding="utf-8"))
+
+    def test_collision_renames_are_repeatable(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            pstack, matt, taste, aw = make_fixture(root)
+
+            with (
+                mock.patch.object(build_skills, "ROOT", root),
+                mock.patch.object(
+                    build_skills,
+                    "git_commit",
+                    side_effect=[PSTACK_COMMIT, MATT_COMMIT, TASTE_COMMIT, AW_COMMIT] * 2,
+                ),
+            ):
+                build_skills.build(pstack, matt, taste, aw)
+                first = file_snapshot(root)
+                build_skills.build(pstack, matt, taste, aw)
+                second = file_snapshot(root)
+
+            self.assertEqual(first, second)
+            self.assertTrue((root / "skills/engineering/h-code-review/SKILL.md").is_file())
 
     def test_pstack_help_rejects_missing_upstream_document(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

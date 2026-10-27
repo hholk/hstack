@@ -11,3 +11,10 @@
   content.
 - Verify skill names are unique by frontmatter and relative links resolve
   after a sync.
+- A name must also not collide with a host agent's own built-in skill: a bare
+  duplicate makes the host refuse to resolve it and costs an index row in every
+  session. Namespace such imports through `RENAMES` in `scripts/build-skills.py`
+  (`code-review` → `h-code-review`); the builder repoints quoted and slash
+  references automatically.
+- hstack bundles its upstreams, so a host that installs one of them separately
+  holds every skill twice. `curation/setup-hstack.md` carries the host-side check.

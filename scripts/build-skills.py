@@ -74,6 +74,56 @@ def git_commit(repository: Path) -> str:
     ).strip()
 
 
+# Imported names that would collide with a host agent's own built-in skill. A bare
+# duplicate makes the host refuse to resolve the name ("ambiguous: use one of ...")
+# and adds a second index row to every session of every environment, so collision-prone
+# imports are namespaced instead. `code-review` ships inside Hermes itself.
+RENAMES = {"engineering/code-review": "h-code-review"}
+
+
+def rewrite_skill_references(output: Path, old: str, new: str) -> int:
+    """Repoint backticked / quoted / slash references at a renamed skill.
+
+    Prose ("the code review") stays untouched: only `x`, "x" and /x are forms that
+    name the skill. Returns the number of rewritten occurrences.
+    """
+    pattern = re.compile(
+        r"(?<![\w-])(?P<prefix>[`\"/])" + re.escape(old) + r"(?P<suffix>[`\"])"
+    )
+    touched = 0
+    for markdown_file in sorted(output.rglob("*.md")):
+        text = markdown_file.read_text(encoding="utf-8")
+        updated, count = pattern.subn(
+            lambda match: f"{match.group('prefix')}{new}{match.group('suffix')}", text
+        )
+        if count:
+            markdown_file.write_text(updated, encoding="utf-8")
+            touched += count
+    return touched
+
+
+def apply_collision_renames(output: Path) -> None:
+    """Namespace imported skills that shadow a host agent's built-in skill name."""
+    for relative, new_name in RENAMES.items():
+        source = output / relative
+        if not source.is_dir():
+            raise SystemExit(f"Missing imported skill to rename: {source}")
+        old_name = source.name
+        target = source.with_name(new_name)
+        if target.exists():
+            raise SystemExit(f"Rename target already exists: {target}")
+        source.rename(target)
+        skill_file = target / "SKILL.md"
+        text = skill_file.read_text(encoding="utf-8")
+        text, count = re.subn(
+            r"(?m)^name:\s*" + re.escape(old_name) + r"\s*$", f"name: {new_name}", text, count=1
+        )
+        if count != 1:
+            raise SystemExit(f"Could not rename skill in {skill_file}")
+        skill_file.write_text(text, encoding="utf-8")
+        rewrite_skill_references(output, old_name, new_name)
+
+
 
 def curate_pstack_help(help_dir: Path, pstack: Path, pstack_commit: str) -> None:
     """Keep pstack-help links valid in hstack's installed skill tree."""
@@ -220,6 +270,11 @@ def build(pstack: Path, matt: Path, taste: Path, aw: Path) -> None:
             normalized = original.rstrip() + "\n"
             if normalized != original:
                 markdown_file.write_text(normalized, encoding="utf-8")
+
+        # After every source is copied (incl. the local tree) so the rename also
+        # repoints references written by other skills, and after the upstream
+        # snapshot of ask-matt keeps its original wording.
+        apply_collision_renames(output)
 
         names: dict[str, str] = {}
         for skill_file in sorted(output.rglob("SKILL.md")):
