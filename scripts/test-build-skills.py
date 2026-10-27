@@ -106,6 +106,10 @@ def make_fixture(root: Path) -> tuple[Path, Path, Path, Path]:
         "---\nname: code-review\ndescription: Two-axis review.\n---\nReview the diff.\n",
     )
     write(
+        matt / "skills/engineering/retro/SKILL.md",
+        "---\nname: retro\ndescription: Session retrospective.\n---\nLook back.\n",
+    )
+    write(
         matt / "skills/engineering/implement/SKILL.md",
         "---\nname: implement\n---\nOnce done, call the Skill tool with \"code-review\" to review.\n",
     )
@@ -201,6 +205,9 @@ class BuildSkillsTest(unittest.TestCase):
             self.assertTrue(renamed.is_file())
             self.assertFalse((root / "skills/engineering/code-review").exists())
             self.assertIn("name: h-code-review", renamed.read_text(encoding="utf-8"))
+            retired = root / "skills/engineering/h-retro/SKILL.md"
+            self.assertTrue(retired.is_file())
+            self.assertIn("name: h-retro", retired.read_text(encoding="utf-8"))
             self.assertIn(
                 'Skill tool with "h-code-review"',
                 (root / "skills/engineering/implement/SKILL.md").read_text(encoding="utf-8"),

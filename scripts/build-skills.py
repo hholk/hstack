@@ -78,7 +78,11 @@ def git_commit(repository: Path) -> str:
 # duplicate makes the host refuse to resolve the name ("ambiguous: use one of ...")
 # and adds a second index row to every session of every environment, so collision-prone
 # imports are namespaced instead. `code-review` ships inside Hermes itself.
-RENAMES = {"engineering/code-review": "h-code-review"}
+RENAMES = {
+    # Hermes ships `code-review`; awesome-design-skills ships a *design-style* `retro`.
+    "engineering/code-review": "h-code-review",
+    "engineering/retro": "h-retro",
+}
 
 
 def rewrite_skill_references(output: Path, old: str, new: str) -> int:
