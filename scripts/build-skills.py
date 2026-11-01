@@ -13,6 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PSTACK_HELP_PREFIX = "https://github.com/cursor/plugins/blob/main/pstack/"
+STAGESHOW_SKILL = "stageshow"
 
 
 def copy_tree(source: Path, destination: Path) -> None:
@@ -203,11 +204,12 @@ def curate_pstack_help(help_dir: Path, pstack: Path, pstack_commit: str) -> None
 
 
 
-def build(pstack: Path, matt: Path, taste: Path, aw: Path) -> None:
+def build(pstack: Path, matt: Path, taste: Path, aw: Path, stageshow: Path) -> None:
     pstack_commit = git_commit(pstack)
     matt_commit = git_commit(matt)
     taste_commit = git_commit(taste)
     aw_commit = git_commit(aw)
+    stageshow_commit = git_commit(stageshow)
     output = ROOT / "skills"
     local = output / "local"
     preserve_root = Path(tempfile.mkdtemp(prefix="hstack-local-"))
@@ -249,6 +251,7 @@ def build(pstack: Path, matt: Path, taste: Path, aw: Path) -> None:
         copy_tree(taste / "skills" / "taste-skill", output / "taste-skill")
 
         copy_skill_root(aw, output / "aw")
+        copy_tree(stageshow / STAGESHOW_SKILL, output / STAGESHOW_SKILL)
 
         preserve_ask_matt_retro(
             output / "engineering" / "ask-matt" / "SKILL.md",
@@ -277,6 +280,8 @@ def build(pstack: Path, matt: Path, taste: Path, aw: Path) -> None:
             shutil.move(str(preserved_local), str(output / "local"))
 
         for markdown_file in output.rglob("*.md"):
+            if markdown_file.relative_to(output).parts[0] == STAGESHOW_SKILL:
+                continue
             original = markdown_file.read_text(encoding="utf-8")
             normalized = original.rstrip() + "\n"
             if normalized != original:
@@ -304,6 +309,10 @@ def build(pstack: Path, matt: Path, taste: Path, aw: Path) -> None:
         shutil.copyfile(matt / "LICENSE", licenses / "matt-pocock-skills-MIT.txt")
         shutil.copyfile(taste / "LICENSE", licenses / "taste-skill-MIT.txt")
         shutil.copyfile(aw / "LICENSE", licenses / "automatic-workflow-MIT.txt")
+        shutil.copyfile(
+            stageshow / STAGESHOW_SKILL / "LICENSE",
+            licenses / "stageshow-MIT.txt",
+        )
 
         lock = {
             "sources": [
@@ -327,6 +336,12 @@ def build(pstack: Path, matt: Path, taste: Path, aw: Path) -> None:
                     "repository": "https://github.com/hholk/automatic-workflow",
                     "commit": aw_commit,
                 },
+                {
+                    "name": STAGESHOW_SKILL,
+                    "repository": "https://github.com/benjitaylor/skills",
+                    "path": "stageshow",
+                    "commit": stageshow_commit,
+                },
             ],
             "skill_count": len(names),
         }
@@ -346,8 +361,15 @@ def main() -> None:
     parser.add_argument("--matt", type=Path, required=True)
     parser.add_argument("--taste", type=Path, required=True)
     parser.add_argument("--aw", type=Path, required=True)
+    parser.add_argument("--stageshow", type=Path, required=True)
     args = parser.parse_args()
-    build(args.pstack.resolve(), args.matt.resolve(), args.taste.resolve(), args.aw.resolve())
+    build(
+        args.pstack.resolve(),
+        args.matt.resolve(),
+        args.taste.resolve(),
+        args.aw.resolve(),
+        args.stageshow.resolve(),
+    )
 
 
 if __name__ == "__main__":

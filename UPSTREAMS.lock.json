@@ -19,7 +19,13 @@
       "name": "automatic-workflow",
       "repository": "https://github.com/hholk/automatic-workflow",
       "commit": "3a4baf4eb43717fe21efc1da799f122e822664b1"
+    },
+    {
+      "name": "stageshow",
+      "repository": "https://github.com/benjitaylor/skills",
+      "path": "stageshow",
+      "commit": "802057409787133703c56001080169e347305572"
     }
   ],
-  "skill_count": 98
+  "skill_count": 99
 }
