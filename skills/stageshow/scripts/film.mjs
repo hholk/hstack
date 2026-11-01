@@ -529,7 +529,7 @@ const finishReport = (snapshot, requestedMs = 0) => {
     mkdirSync(dirname(path), { recursive: true })
     writeFileSync(path, JSON.stringify(result, null, 2) + '\n')
   }
-  process.exitCode = result.exitCode
+  process.exitCode = Math.max(result.exitCode, process.exitCode || 0)
 }
 
 const shots = []
