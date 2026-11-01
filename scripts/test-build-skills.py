@@ -27,6 +27,7 @@ PSTACK_COMMIT = "a" * 40
 MATT_COMMIT = "b" * 40
 TASTE_COMMIT = "c" * 40
 AW_COMMIT = "d" * 40
+STAGESHOW_COMMIT = "e" * 40
 GUIDES = [
     "01-setup.md",
     "02-poteto-mode.md",
@@ -51,11 +52,12 @@ def file_snapshot(root: Path) -> dict[str, str]:
     return result
 
 
-def make_fixture(root: Path) -> tuple[Path, Path, Path, Path]:
+def make_fixture(root: Path) -> tuple[Path, Path, Path, Path, Path]:
     pstack = root / "pstack"
     matt = root / "matt"
     taste = root / "taste"
     aw = root / "aw-source"
+    stageshow = root / "benjitaylor-skills"
     write(pstack / "LICENSE", "pstack license\n")
     write(matt / "LICENSE", "matt license\n")
     write(taste / "LICENSE", "taste license\n")
@@ -65,6 +67,26 @@ def make_fixture(root: Path) -> tuple[Path, Path, Path, Path]:
     write(aw / "agents/openai.yaml", 'interface:\n  display_name: "AW v5"\n')
     write(aw / ".git/config", "private repository metadata\n")
     write(pstack / "README.md", "# pstack\n")
+    write(stageshow / "stageshow/LICENSE", "stageshow license\n")
+    write(stageshow / "stageshow/NOTICE.md", "# Notices\n\nThird-party notices.\n")
+    write(
+        stageshow / "stageshow/SKILL.md",
+        "---\nname: stageshow\n---\n# Stageshow\n",
+    )
+    write(stageshow / "stageshow/kit/index.ts", "export const kit = true;\n")
+    write(
+        stageshow / "stageshow/examples/hero/index.tsx",
+        "export default function Hero() { return null; }\n",
+    )
+    write(stageshow / "stageshow/scripts/film.mjs", "console.log('film');\n")
+    write(
+        stageshow / "stageshow/references/teaching.md",
+        "# Teaching\n\nNo trailing newline.",
+    )
+    write(
+        stageshow / "stageshow/kit/brands/LICENSE-SVGL.txt",
+        "nested third-party license\n",
+    )
 
     links = ["[README](../../README.md)", "[Claude Code adapter](../../docs/harness/claude-code.md)"]
     links.extend(f"[guide {name}](../../docs/guide/{name})" for name in GUIDES)
@@ -120,14 +142,14 @@ def make_fixture(root: Path) -> tuple[Path, Path, Path, Path]:
     write(root / "curation/setup-hstack.md", "---\nname: setup-hstack\n---\n")
     write(root / "curation/tdd.md", "---\nname: tdd\n---\n")
     (root / "curation/sources").mkdir(parents=True)
-    return pstack, matt, taste, aw
+    return pstack, matt, taste, aw, stageshow
 
 
 class BuildSkillsTest(unittest.TestCase):
     def test_curates_pstack_help_links_and_is_repeatable(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            pstack, matt, taste, aw = make_fixture(root)
+            pstack, matt, taste, aw, stageshow = make_fixture(root)
             custom = root / "skills/local/custom/SKILL.md"
             write(custom, "---\nname: custom\n---\n")
 
@@ -136,12 +158,19 @@ class BuildSkillsTest(unittest.TestCase):
                 mock.patch.object(
                     build_skills,
                     "git_commit",
-                    side_effect=[PSTACK_COMMIT, MATT_COMMIT, TASTE_COMMIT, AW_COMMIT] * 2,
+                    side_effect=[
+                        PSTACK_COMMIT,
+                        MATT_COMMIT,
+                        TASTE_COMMIT,
+                        AW_COMMIT,
+                        STAGESHOW_COMMIT,
+                    ]
+                    * 2,
                 ),
             ):
-                build_skills.build(pstack, matt, taste, aw)
+                build_skills.build(pstack, matt, taste, aw, stageshow)
                 first = file_snapshot(root)
-                build_skills.build(pstack, matt, taste, aw)
+                build_skills.build(pstack, matt, taste, aw, stageshow)
                 second = file_snapshot(root)
 
             self.assertEqual(first, second)
@@ -176,30 +205,65 @@ class BuildSkillsTest(unittest.TestCase):
             self.assertEqual((root / "LICENSES/matt-pocock-skills-MIT.txt").read_text(), "matt license\n")
             self.assertEqual((root / "LICENSES/taste-skill-MIT.txt").read_text(), "taste license\n")
             self.assertEqual((root / "LICENSES/automatic-workflow-MIT.txt").read_text(), "aw license\n")
+            self.assertEqual((root / "LICENSES/stageshow-MIT.txt").read_text(), "stageshow license\n")
             self.assertIn("name: design-taste-frontend", (root / "skills/taste-skill/SKILL.md").read_text())
             self.assertEqual((root / "skills/aw/agents/openai.yaml").read_bytes(), (aw / "agents/openai.yaml").read_bytes())
             self.assertFalse((root / "skills/aw/.git").exists())
+            generated_stageshow = root / "skills/stageshow"
+            self.assertEqual(
+                file_snapshot(generated_stageshow),
+                file_snapshot(stageshow / "stageshow"),
+            )
+            self.assertEqual(
+                (generated_stageshow / "references/teaching.md").read_bytes(),
+                (stageshow / "stageshow/references/teaching.md").read_bytes(),
+            )
+            for relative in [
+                "LICENSE",
+                "NOTICE.md",
+                "kit/index.ts",
+                "kit/brands/LICENSE-SVGL.txt",
+                "examples/hero/index.tsx",
+                "references/teaching.md",
+                "scripts/film.mjs",
+            ]:
+                self.assertTrue((generated_stageshow / relative).is_file(), relative)
             lock = json.loads((root / "UPSTREAMS.lock.json").read_text())
             self.assertEqual({item["name"]: item["commit"] for item in lock["sources"]}, {
                 "pstack": PSTACK_COMMIT, "matt-pocock-skills": MATT_COMMIT,
                 "taste-skill": TASTE_COMMIT, "automatic-workflow": AW_COMMIT,
+                "stageshow": STAGESHOW_COMMIT,
             })
+            stageshow_source = next(
+                item for item in lock["sources"] if item["name"] == "stageshow"
+            )
+            self.assertEqual(
+                stageshow_source["repository"],
+                "https://github.com/benjitaylor/skills",
+            )
+            self.assertEqual(stageshow_source["path"], "stageshow")
 
     def test_namespaces_names_that_shadow_a_host_builtin(self) -> None:
         """`code-review` exists in Hermes itself: the import is renamed, not duplicated."""
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            pstack, matt, taste, aw = make_fixture(root)
+            pstack, matt, taste, aw, stageshow = make_fixture(root)
 
             with (
                 mock.patch.object(build_skills, "ROOT", root),
                 mock.patch.object(
                     build_skills,
                     "git_commit",
-                    side_effect=[PSTACK_COMMIT, MATT_COMMIT, TASTE_COMMIT, AW_COMMIT],
+                    side_effect=[
+                        PSTACK_COMMIT,
+                        MATT_COMMIT,
+                        TASTE_COMMIT,
+                        AW_COMMIT,
+                        STAGESHOW_COMMIT,
+                    ],
                 ),
             ):
-                build_skills.build(pstack, matt, taste, aw)
+                build_skills.build(pstack, matt, taste, aw, stageshow)
 
             renamed = root / "skills/engineering/h-code-review/SKILL.md"
             self.assertTrue(renamed.is_file())
@@ -218,19 +282,26 @@ class BuildSkillsTest(unittest.TestCase):
     def test_collision_renames_are_repeatable(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            pstack, matt, taste, aw = make_fixture(root)
+            pstack, matt, taste, aw, stageshow = make_fixture(root)
 
             with (
                 mock.patch.object(build_skills, "ROOT", root),
                 mock.patch.object(
                     build_skills,
                     "git_commit",
-                    side_effect=[PSTACK_COMMIT, MATT_COMMIT, TASTE_COMMIT, AW_COMMIT] * 2,
+                    side_effect=[
+                        PSTACK_COMMIT,
+                        MATT_COMMIT,
+                        TASTE_COMMIT,
+                        AW_COMMIT,
+                        STAGESHOW_COMMIT,
+                    ]
+                    * 2,
                 ),
             ):
-                build_skills.build(pstack, matt, taste, aw)
+                build_skills.build(pstack, matt, taste, aw, stageshow)
                 first = file_snapshot(root)
-                build_skills.build(pstack, matt, taste, aw)
+                build_skills.build(pstack, matt, taste, aw, stageshow)
                 second = file_snapshot(root)
 
             self.assertEqual(first, second)
