@@ -27,7 +27,7 @@ PSTACK_COMMIT = "a" * 40
 MATT_COMMIT = "b" * 40
 TASTE_COMMIT = "c" * 40
 AW_COMMIT = "d" * 40
-STAGESHOW_COMMIT = "e" * 40
+STAGESHOW_COMMIT = build_skills.STAGESHOW_PATCH_BASE_COMMIT
 GUIDES = [
     "01-setup.md",
     "02-poteto-mode.md",
@@ -78,7 +78,11 @@ def make_fixture(root: Path) -> tuple[Path, Path, Path, Path, Path]:
         stageshow / "stageshow/examples/hero/index.tsx",
         "export default function Hero() { return null; }\n",
     )
-    write(stageshow / "stageshow/scripts/film.mjs", "console.log('film');\n")
+    # Recover the exact pinned upstream original from the reviewed one-line overlay.
+    bundled_film = (Path(__file__).resolve().parents[1] / "skills/stageshow/scripts/film.mjs").read_bytes()
+    assert bundled_film.count(build_skills.STAGESHOW_GATE_FIXED) == 1
+    original_film = bundled_film.replace(build_skills.STAGESHOW_GATE_FIXED, build_skills.STAGESHOW_GATE_ORIGINAL)
+    write(stageshow / "stageshow/scripts/film.mjs", original_film.decode("utf-8"))
     write(
         stageshow / "stageshow/references/teaching.md",
         "# Teaching\n\nNo trailing newline.",
@@ -210,9 +214,19 @@ class BuildSkillsTest(unittest.TestCase):
             self.assertEqual((root / "skills/aw/agents/openai.yaml").read_bytes(), (aw / "agents/openai.yaml").read_bytes())
             self.assertFalse((root / "skills/aw/.git").exists())
             generated_stageshow = root / "skills/stageshow"
+            # Exactly one reviewed local overlay: all other upstream files stay byte-identical.
+            actual = file_snapshot(generated_stageshow)
+            original = file_snapshot(stageshow / "stageshow")
+            self.assertEqual(set(actual), set(original))
             self.assertEqual(
-                file_snapshot(generated_stageshow),
-                file_snapshot(stageshow / "stageshow"),
+                {path: sha for path, sha in actual.items() if path != "scripts/film.mjs"},
+                {path: sha for path, sha in original.items() if path != "scripts/film.mjs"},
+            )
+            film = (generated_stageshow / "scripts/film.mjs").read_bytes()
+            self.assertEqual(film.count(build_skills.STAGESHOW_GATE_FIXED), 1)
+            self.assertEqual(
+                film.replace(build_skills.STAGESHOW_GATE_FIXED, build_skills.STAGESHOW_GATE_ORIGINAL),
+                (stageshow / "stageshow/scripts/film.mjs").read_bytes(),
             )
             self.assertEqual(
                 (generated_stageshow / "references/teaching.md").read_bytes(),
@@ -306,6 +320,15 @@ class BuildSkillsTest(unittest.TestCase):
 
             self.assertEqual(first, second)
             self.assertTrue((root / "skills/engineering/h-code-review/SKILL.md").is_file())
+
+    def test_stage_gate_overlay_refuses_drift_or_new_upstream(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "film.mjs"
+            path.write_text("unreviewed upstream content\\n", encoding="utf-8")
+            with self.assertRaisesRegex(SystemExit, "differs from the reviewed upstream blob"):
+                build_skills.patch_stageshow_gate(path, STAGESHOW_COMMIT)
+            with self.assertRaisesRegex(SystemExit, "upstream commit changed"):
+                build_skills.patch_stageshow_gate(path, "f" * 40)
 
     def test_pstack_help_rejects_missing_upstream_document(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
