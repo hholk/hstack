@@ -1,0 +1,31 @@
+name: StageShow gate regression
+
+on:
+  pull_request:
+    paths:
+      - "skills/stageshow/**"
+      - "scripts/build-skills.py"
+      - "scripts/test-build-skills.py"
+      - "scripts/test-stageshow-gate.mjs"
+      - ".github/workflows/stageshow-gate.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify generated skill integrity and registry
+        run: |
+          python3 scripts/test-build-skills.py
+          python3 scripts/verify-aw.py
+      - name: Test StageShow gate outcomes
+        run: |
+          node --check skills/stageshow/scripts/film.mjs
+          node scripts/test-stageshow-gate.mjs
