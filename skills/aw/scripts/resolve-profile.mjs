@@ -95,21 +95,23 @@ export const resolveSelection = (input, overrides = {}) => {
   const fallbackPolicy = registry.worker_fallbacks?.[profileHost]
   let fallback = null
   if (input.primaryFailure !== undefined) {
-    const reason = fallbackPolicy?.confirmed_primary_failures?.[input.primaryFailure]
+    if (!fallbackPolicy) throw new Error("fallback blocked: no fallback policy for host")
+    const reason = fallbackPolicy.confirmed_primary_failures?.[input.primaryFailure]
     if (!reason) throw new Error(`fallback blocked: unconfirmed primary failure: ${input.primaryFailure}`)
-    if (input.host !== "codex" || profileHost !== "codex") throw new Error("fallback blocked: native Codex host required")
-    if (input.route === "computer-use") throw new Error("fallback blocked: computer-use capability is unverified")
+    if (input.host !== profileHost) throw new Error("fallback blocked: native host required")
+    if (input.route === "computer-use" && !fallbackPolicy.computer_use_allowed) throw new Error("fallback blocked: computer-use capability is unverified")
     if (input.explicitModelRequest) throw new Error("fallback blocked: explicit model request")
     if (primaryModel !== fallbackPolicy.primary_model) throw new Error("fallback blocked: configured primary mismatch")
     fallback = { requested_model: primaryModel, resolved_model: fallbackPolicy.fallback_model, reason }
   }
   const model = fallback?.resolved_model || primaryModel
-  if (!fallback && model === fallbackPolicy?.fallback_model) {
-    throw new Error("fallback blocked: Luna requires a confirmed primary failure")
+  if (!fallback && !routeModel && model === fallbackPolicy?.fallback_model && !input.explicitModelRequest) {
+    throw new Error("fallback blocked: alternate model requires an explicit request or confirmed primary failure")
   }
   if (!model) throw new Error(`missing default worker model: ${input.host}`)
   const profile = registry.worker_profiles[`${profileHost}|${model}`]
   if (!profile) throw new Error(`unknown worker profile: ${input.host}|${model}`)
+  if (!profile.binding?.model_provider || !profile.binding.write_agent || !profile.binding.read_agent) throw new Error("incomplete worker binding")
   if (profile.retired) throw new Error(`retired worker profile: ${input.host}|${model}`)
   if (profile.unsupported_reason) throw new Error(`BLOCKED_ENVIRONMENT: unsupported worker profile: ${input.host}|${model}: ${profile.unsupported_reason}`)
   if (input.actors && (!input.actors.worker.used || input.actors.worker.resolved_model !== model)) {
@@ -152,11 +154,9 @@ export const resolveSelection = (input, overrides = {}) => {
     task_identity: taskIdentity,
     model,
     model_capability: modelCapability(model),
-    ...(fallback ? {} : { model_provider: profileHost === "codex" ? "codex-router" : (model.includes("/") ? model.split("/")[0] : "venice") }),
+    model_provider: profile.binding.model_provider,
     ...(fallback ? { requested_model: fallback.requested_model, fallback_reason: fallback.reason } : {}),
-    native_agent: profileHost === "github-copilot"
-        ? "aw-worker"
-        : (["fix", "implement", "computer-use"].includes(input.route) ? "aw-worker" : "aw-reviewer"),
+    native_agent: profile.binding[["fix", "implement", "computer-use"].includes(input.route) ? "write_agent" : "read_agent"],
     effective_policy: policy,
     budget: {
       context_tokens: policy.context_budget,

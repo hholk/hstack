@@ -1,103 +1,52 @@
-# Lessons and manual learning
+# Lessons and learning
 
-`LESSONS.md` contains AW improvement experiments and actionable usage lessons.
-Numeric before/after evidence is required for performance claims. Repository-specific
-root causes belong in the target repository's `LESSONS-REPO.md`; this skill's
-copy is only a fallback. Never mix them or store secrets, prompts, transcripts,
-or full diffs.
+`LESSONS.md` stores sanitized AW observations, operating trials and historical
+experiments. Target-repository causes belong in that repository's LESSONS-REPO.md.
+Historical entries are evidence, never current model or policy instructions.
 
-## Automatic evidence
+## Default learn loop
 
-AW v4 records prompt-free events in `~/.local/state/aw/runs.jsonl` using the
-schema in `telemetry.md`. OpenCode records native parent/child tokens and model
-metadata automatically. Codex and Copilot use the same event contract. Missing
-tokens remain null and never enter median-token comparisons.
+`$aw learn` and enabled end-of-task learning use
+[operating learning](operating-learning.md). Main may apply a small reversible
+change from real usage without a new approval round, inside that document's
+scope and the configured bounds. No tests, synthetic tasks or benchmarks are
+required for these provisional trials. Keep unknown acceptance and missing usage
+visible. Quality requirements remain unchanged.
 
-## `$aw learn`
-
-Use this manual mode for a user-requested AW change that is outside the bounded
-playbook fields handled by `$aw research`.
-
-1. Read relevant reviewed lessons, including qualitative failures, and aggregate v4 evidence. Never change
-   AW files during normal runs.
-2. Propose exactly one bounded change with a falsifiable hypothesis, expected
-   metric movement, and verify command. Proceed when the user has authorized
-   that scope; otherwise request approval of the concrete proposal.
-3. Run contract tests and the static benchmark before editing. Add a regression
-   for changed executable behavior or a documented contract conflict. Make the
-   smallest change, then rerun both. Assign a new playbook version and a new
-   recipe ID when its instructions change; preserve prior recipes as evidence.
-4. Compare baseline and candidate with at least five matched, token-bearing task
-   pairs per harness/model/task cell before claiming measured improvement. Use
-   verified success, total cost, median and p90 tokens, friction, main repair,
-   and teacher reliability. Worker shares are diagnostics. When native costs
-   are unavailable, label tokens as a proxy; never infer dollar savings.
-   `insufficient-data` keeps the change pending, not a reason to fabricate runs.
-5. Record numeric before/after/delta values and `keep | revise | revert` in
-   `LESSONS.md`. Promotion additionally requires disjoint holdout evidence and
-   separate independent review of the exact candidate and baseline. Follow
-   [Learning and review](learning-v5.md); a successful experiment is not approval.
-   The current CLI cannot authenticate independent review or holdout provenance
-   and therefore cannot promote. Keep the change pending or obtain a separately
-   authorized manual patch review. Self-issued review metadata never authorizes
-   automatic adoption.
-
-## Applicable lessons
-
-Historical Markdown entries are evidence, not instructions loaded into a task.
-Only explicitly authored and independently reviewed structured lessons may be
-selected through `research.mjs select --lessons <file> --project <id>
---project-version <revision> --prerequisites <facts.json>`. Selection requires
-an exact project ID, listed project revision, listed policy version, every stated
-prerequisite and an unexpired review. Missing facts fail applicability. Cross-project,
-changed-version and expired lessons are excluded until revalidation and review.
-The selected lessons are advisory and cannot change permissions, safety rules,
-the teacher threshold, or evaluator requirements.
-
-Never create lessons by ingesting sessions, prompts, transcripts, environment
-values or secret-bearing files. Author only a short sanitized conclusion with
-explicit applicability. The structured loader rejects unknown fields and common
-secret markers; it cannot establish that arbitrary text contains no secrets.
-The author and reviewer must check the source before supplying it. See
-[Learning and review](learning-v5.md) for the structured format.
+Read current relevant observations and run `usage.mjs operating`, `waste` and
+`teacher` as needed. Reconcile the one active trial before creating another.
+Preserve the old selection, evidence IDs, hypothesis and rollback condition.
+Fix missing evidence for future runs before making performance claims.
 
 ## Entry format
 
 ```markdown
-## YYYY-MM-DD — hypothesis
-- Change: one bounded skill change
-- Benchmark: command and use cases
-- Before / After / Delta: numeric values
-- Result: keep | revise | revert
-- Lesson: reusable conclusion about AW
-- Status: pending | validated
-- Applicability: exact project, project revision, policy version and prerequisites
-- Review: independent reviewer and date, or pending
-- Expiry / Revalidation: date and the version changes that require new review
+## YYYY-MM-DD — one observed problem or trial
+- Context: host, actual models, route, task class and relevant prerequisites
+- Evidence: distinct real run IDs and observed outcomes; missing facts explicit
+- Hypothesis: one change and the result it should affect
+- Baseline / Candidate: policy versions, exact changed field or immutable component
+- Rollback: exact restoration and observable trigger
+- Status: observation | trial | provisional | reverted | archived
+- Outcome: accepted / failed / unknown counts; teacher/main repair and usage coverage
+- Limitations: observational, untested or incomplete; no unsupported quality/cost claim
 ```
 
-## Decay
+Preserve unique supported lessons. Archive obsolete experiments with their reason;
+archiving does not validate them. Compress a lesson once its structural prevention
+is in place. Never ingest raw prompts, sessions, environment values or full diffs.
+Keep bounded sanitized conclusions and references, not secret-bearing evidence.
 
-- Keep actionable qualitative entries as Failure / Cause / Prevention / Evidence.
-  Label hypotheses and missing evidence explicitly; numeric data is optional.
-- Remove only empty or superseded entries; preserve unique supported lessons.
-- Compress validated entries already folded into the skill to one line.
-- Keep raw evidence locally. Retain aggregate evidence referenced by pending
-  experiments; remove raw records only after a safe, explicit retention review.
-- Expired or version-mismatched structured lessons do not apply. Reproduce their
-  stated prerequisites and relevant verification before a reviewer approves a new
-  expiry or additional exact version. Never extend validity automatically.
+## Controlled research and structured lessons
 
-## Main-only comparison
+When the user explicitly requests comparative performance claims or research
+promotion, use [learning and review](learning-v5.md) and
+[autoresearch](autoresearch.md). Those paths retain matched pairs, disjoint holdout,
+independent review and trusted host authorization. A provisional operating trial
+is not a promotion through that API and must not be labelled as one.
 
-For a routing change, compare main-only execution with AW on at least five
-matched representative task snapshots using identical acceptance criteria,
-permissions and main model. Judge the final integrated artifacts to the same
-standard. Include briefing, all actors, verification, retries and main repair
-in the total; record provider cost when available and elapsed time separately.
-A partial result never counts as cheaper success.
-
-The automatic analyzer compares within identical actor/route cells; it cannot
-compare main-only against delegation. Keep this routing experiment separate and
-report its paired results explicitly in LESSONS.md. Do not relabel models or
-routes to force automatic promotion. Missing live pairs remain pending.
+The structured lesson loader remains independently reviewed and tightly scoped.
+Exact project/revision/policy prerequisites and expiry are enforced there. Ordinary
+operating observations are not passed to that loader as if reviewed. A general
+invariant belongs in executable structure when authorized; an advisory recipe
+trial stays explicitly provisional until its real outcome is known.
