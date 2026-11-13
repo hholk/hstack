@@ -276,6 +276,13 @@ def build(pstack: Path, matt: Path, taste: Path, aw: Path, stageshow: Path) -> N
 
         copy_tree(taste / "skills" / "taste-skill", output / "taste-skill")
 
+        animatic = output / "in-progress" / "animatic"
+        if animatic.is_dir():
+            subprocess.run(
+                ["python3", str(ROOT / "scripts" / "apply-animatic-media.py"), str(animatic)],
+                check=True,
+            )
+
         copy_skill_root(aw, output / "aw")
         copy_tree(stageshow / STAGESHOW_SKILL, output / STAGESHOW_SKILL)
         patch_stageshow_gate(output / STAGESHOW_SKILL / "scripts" / "film.mjs", stageshow_commit)

@@ -1,9 +1,9 @@
 ---
 name: animatic
-description: Make an animatic, a narrated video of still frames. Use when the user asks for an animatic or a narrated explainer, a video for a pull request or a tour of several, or gives feedback on one they have watched.
+description: Make an animatic, a narrated video combining screenshots, interaction clips and animated infographics. Use when the user asks for an animatic or a narrated explainer, a video for a pull request or a tour of several, or gives feedback on one they have watched.
 ---
 
-An **animatic** is a run of **moments**, each one still frame held while its one spoken line plays. One **storyboard** file drives it, and one command builds it:
+An **animatic** is a run of narrated **moments**: real screenshots, short interaction recordings and content-driven animated infographics. One **storyboard** file drives it, and one command builds it:
 
 ```
 frame   storyboard frame -> PNG    Playwright (Chromium)
@@ -15,12 +15,12 @@ stitch  PNG + speech -> MP4        ffmpeg
 
 ## 1. Read the toolchain
 
-The repo's choice of tools lives in `docs/agents/animatic.md`, written by the `setup-animatic` skill. Read it. Its **Flags** go on every `animatic.mjs` command, unchanged, and its **Stages** say what runs each stage:
+Read `docs/agents/animatic.md` when the repo has one; otherwise read the machine's toolchain at `~/.config/animatic/config.md`. Its **Flags** go on every `animatic.mjs` command, unchanged, and its **Stages** say what runs each stage:
 
 - **Stitcher**: the user's own editor: build as usual for a draft, then also hand over `build/timeline.json` (each moment's start, length, line and frame) with the PNGs and voice files in `build/`.
 - **Renderer**: another tool for some frames: render those to PNGs with its recorded command, as `"image"` entries.
 
-**No config** (or no repo): build with no flags, on the defaults: the machine's built-in voice (Kokoro where it has none) and the plain kit. At hand-over, say which voice spoke and that `/setup-animatic` picks a better one.
+**Neither config exists**: build with no flags, on the defaults: the machine's built-in voice (Kokoro where it has none) and the plain kit. At hand-over, say which voice spoke and that `/setup-animatic` picks a better one.
 
 **The user's tools win.** A tool the user names in this request beats the config for this run. Its recipe is in the `setup-animatic` skill, beside this one: `../setup-animatic/VOICE.md` for a voice, `../setup-animatic/RENDERER.md` for a renderer or a style. Test it with one line or frame first (`animatic.mjs say "<a line>" <flags>` for a voice). If it fails, show the error and ask; falling back is the user's call.
 
@@ -31,6 +31,8 @@ Images or recorded speech the user already has: read [`OWN-MEDIA.md`](OWN-MEDIA.
 Done when you hold the flags for this run, and each tool the user named has turned one test line or frame into a file.
 
 ## 2. Gather the source
+
+Read [mixed media](MEDIA.md) when choosing visuals and building the video. Use actual screenshots for static UI, real recordings for UX interactions, and animated infographics to explain sourced relationships or changes.
 
 - A pull request, or a review of several: read [`PR.md`](PR.md) now.
 - Anything else: the topic, and the code, docs or notes the user points at. Save the code you will show into the work folder (step 3), so code frames read it straight from the file.
@@ -53,7 +55,7 @@ Work in a folder of its own, outside any repo, so nothing in it gets committed b
 ]
 ```
 
-An entry takes one of `"frame"` (FRAMES.md), `"html"` (a page of your own, for a screen no frame type shows: [`kit/README.md`](kit/README.md)) or `"image"` (a PNG you already have), or none, to hold the frame before as a Reveal. It takes one of `"say"`, `"audio"` (speech you already have) or `"seconds"` (a silent hold).
+For `"video"` and `"animation"` entries, use [mixed media](MEDIA.md). A static entry takes one of `"frame"` (FRAMES.md), `"html"` (a page of your own, for a screen no frame type shows: [`kit/README.md`](kit/README.md)) or `"image"` (a PNG you already have), or none, to hold the frame before as a Reveal. It takes one of `"say"`, `"audio"` (speech you already have) or `"seconds"` (a silent hold).
 
 Write every `"say"` as the voice will read it, literally: respell each identifier, path, number, abbreviation and typo the way a person says it ("req dot ip", "four twenty-nine", "spelt L I M T").
 
@@ -64,14 +66,14 @@ Done when every moment has its line and its frame, and the plan has about one Cu
 The target run time is the user's, PR.md's for a PR, or 90 seconds when they say "short" or nothing.
 
 ```
-node <skill>/scripts/animatic.mjs build storyboard.json --target 90 <flags>
+node <skill>/scripts/build-media.mjs storyboard.json --target 90 <flags>
 ```
 
-`build` checks the plan first: over the target by more than 10%, or with a line the voice would read as punctuation, it prints the plan with `WARN` lines and stops with nothing rendered or voiced. Cut moments or respell, and run it again. Then it renders and voices at once, stitches `animatic.mp4` (constant 30fps H.264, so it plays in any player and survives upload), draws `sheet.png`, verifies the MP4 (streams, frame rate, length, every moment on screen from its start to its end and matching its PNG, the voice audible), and prints one report: the timeline, `fit` lines, and every `WARN`.
+`build` checks the plan first: over the target by more than 10%, or with a line the voice would read as punctuation, it prints the plan with `WARN` lines and stops with nothing rendered or voiced. Cut moments or respell, and run it again. Then it renders and voices at once, stitches `animatic.mp4` (constant 30fps H.264, so it plays in any player and survives upload), draws `sheet.png`, verifies the MP4 (streams, frame rate, length, each static or moving moment against its source at the start, middle and end, the voice audible), and prints one report: the timeline, `fit` lines, and every `WARN`.
 
 Frames and speech are cached, so a rebuild redoes only what changed, in seconds.
 
-Done when `build` ends with `no warnings`.
+Done when the layout build has no warnings and mixed-media source-frame verification passes.
 
 ## 5. Read the sheet
 
