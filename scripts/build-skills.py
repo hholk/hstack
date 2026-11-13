@@ -372,6 +372,12 @@ def build(pstack: Path, matt: Path, taste: Path, aw: Path, stageshow: Path) -> N
             ],
             "skill_count": len(names),
         }
+        if (matt_skills / "in-progress" / "animatic" / "SKILL.md").exists():
+            lock["sources"].append({
+                "name": "matt-animatic-pr-1422",
+                "repository": "https://github.com/mattpocock/skills",
+                "commit": "71009050da79506823464512ee76d71bbc014ce1",
+            })
         (ROOT / "UPSTREAMS.lock.json").write_text(
             json.dumps(lock, indent=2) + "\n", encoding="utf-8"
         )

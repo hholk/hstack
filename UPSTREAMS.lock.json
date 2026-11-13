@@ -18,14 +18,19 @@
     {
       "name": "automatic-workflow",
       "repository": "https://github.com/hholk/automatic-workflow",
-      "commit": "37985bbc4f7ce729002dd4f125e7a137cd440759"
+      "commit": "bd4723abbb46aa843e15f448eaec43d0546b2fe2"
     },
     {
       "name": "stageshow",
       "repository": "https://github.com/benjitaylor/skills",
       "path": "stageshow",
       "commit": "802057409787133703c56001080169e347305572"
+    },
+    {
+      "name": "matt-animatic-pr-1422",
+      "repository": "https://github.com/mattpocock/skills",
+      "commit": "71009050da79506823464512ee76d71bbc014ce1"
     }
   ],
-  "skill_count": 100
+  "skill_count": 102
 }
