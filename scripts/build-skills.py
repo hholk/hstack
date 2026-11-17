@@ -276,12 +276,14 @@ def build(pstack: Path, matt: Path, taste: Path, aw: Path, stageshow: Path) -> N
 
         copy_tree(taste / "skills" / "taste-skill", output / "taste-skill")
 
-        animatic = output / "in-progress" / "animatic"
-        if animatic.is_dir():
-            subprocess.run(
-                ["python3", str(ROOT / "scripts" / "apply-animatic-media.py"), str(animatic)],
-                check=True,
-            )
+        # Keep the optimized package when the upstream PR moves or disappears.
+        for skill_file in list(output.rglob("SKILL.md")):
+            if re.search(r"(?m)^name:\s*animatic\s*$", skill_file.read_text()):
+                shutil.rmtree(skill_file.parent)
+        copy_tree(ROOT / "curation" / "animatic", output / "animatic")
+        setup_animatic = output / "in-progress" / "setup-animatic"
+        if setup_animatic.is_dir():
+            shutil.move(str(setup_animatic), str(output / "setup-animatic"))
 
         copy_skill_root(aw, output / "aw")
         copy_tree(stageshow / STAGESHOW_SKILL, output / STAGESHOW_SKILL)

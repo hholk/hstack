@@ -30,6 +30,12 @@ global setup.
    unless the user asks.
 5. Verify with `npx skills list -a <agent>` and report the target and scope.
 
+Keep AW, `poteto-mode` and `animatic` in the same Hstack installation. AW loads
+Poteto on every activation and uses Animatic's `MEDIA.md` and
+`scripts/build-media.mjs`. Archive standalone AW copies as development checkouts,
+then point their catalog entries and host links to Hstack. Preserve profiles,
+manual-only invocation flags and unrelated enabled skills.
+
 ## Update
 
 Run the update command from the project where skills were installed:

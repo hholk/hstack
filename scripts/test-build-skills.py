@@ -144,6 +144,8 @@ def make_fixture(root: Path) -> tuple[Path, Path, Path, Path, Path]:
         "---\nname: teach\ndescription: Teach over time.\n---\nCall `/teach`.\n",
     )
     write(root / "curation/setup-hstack.md", "---\nname: setup-hstack\n---\n")
+    write(root / "curation/animatic/SKILL.md", "---\nname: animatic\n---\n")
+    write(root / "curation/animatic/scripts/build-media.mjs", "// curated renderer\n")
     write(root / "curation/tdd.md", "---\nname: tdd\n---\n")
     (root / "curation/sources").mkdir(parents=True)
     return pstack, matt, taste, aw, stageshow
@@ -178,6 +180,8 @@ class BuildSkillsTest(unittest.TestCase):
                 second = file_snapshot(root)
 
             self.assertEqual(first, second)
+            self.assertFalse((root / "skills/in-progress/animatic").exists())
+            self.assertTrue((root / "skills/animatic/scripts/build-media.mjs").is_file())
             help_file = root / "skills/poteto-help/SKILL.md"
             text = help_file.read_text(encoding="utf-8")
             source_base = f"https://github.com/backnotprop/pstack/blob/{PSTACK_COMMIT}/"
@@ -319,6 +323,8 @@ class BuildSkillsTest(unittest.TestCase):
                 second = file_snapshot(root)
 
             self.assertEqual(first, second)
+            self.assertFalse((root / "skills/in-progress/animatic").exists())
+            self.assertTrue((root / "skills/animatic/scripts/build-media.mjs").is_file())
             self.assertTrue((root / "skills/engineering/h-code-review/SKILL.md").is_file())
 
     def test_stage_gate_overlay_refuses_drift_or_new_upstream(self) -> None:

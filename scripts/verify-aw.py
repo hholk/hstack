@@ -31,6 +31,16 @@ def main() -> None:
         raise SystemExit("AW is not discoverable under its canonical skill name")
     if len(names) != lock["skill_count"]:
         raise SystemExit("Skill count differs from UPSTREAMS.lock.json")
+    for name, required in {
+        "poteto-mode": ["SKILL.md"],
+        "animatic": ["SKILL.md", "MEDIA.md", "scripts/build-media.mjs"],
+    }.items():
+        directory = root / "skills" / name
+        if names.get(name) != directory / "SKILL.md":
+            raise SystemExit(f"AW requires its bundled sibling skill: {name}")
+        for relative in required:
+            if not (directory / relative).is_file():
+                raise SystemExit(f"Incomplete AW dependency: {name}/{relative}")
 
     for path in sorted(skill.rglob("*.md")):
         text = re.sub(r"(?ms)^```[^\n]*\n.*?^```\s*$", "", path.read_text())
