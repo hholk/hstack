@@ -14,7 +14,7 @@ separate verdicts: requirements (requested behavior, omissions and extra scope)
 and standards (applicable AGENTS.md and documented project conventions). Cite the
 source for each finding. Missing required sources stay UNKNOWN; a confirmed
 absence of additional project standards is not applicable, not a defect.
-Use the `h-code-review` distinction as a rubric, without invoking its tracker setup
+Use the `code-review` distinction as a rubric, without invoking its tracker setup
 or subagents. Check correctness, regressions and permissions. Follow affected
 callers and data contracts beyond the diff when a concrete risk warrants it;
 run the smallest probe of the decisive safety assumption or mark it unproven.

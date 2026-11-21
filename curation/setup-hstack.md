@@ -15,26 +15,23 @@ global setup.
    If neither identifies it, ask which agent to configure.
 2. Resolve scope. Use the current project by default. Use global scope only
    when the user asks for it.
-3. Install all hstack skills for that agent:
-
-   ```bash
-   npx skills add hholk/hstack --skill '*' -a <agent> --yes
-   ```
-
-   Add `-g` for global installation. Replace `<agent>` with a supported name,
-   such as `codex` or `claude-code`.
-   Because hstack is private, confirm the machine has GitHub access through
-   Git credentials, GitHub CLI, or SSH before running the command.
+3. Read `skills-manifest.json` from the release you are installing. Pass the
+   names marked `tier: "core"` after `--skill` in
+   `npx skills add hholk/hstack --skill <names> -a <agent> --yes`.
+   Add names marked `tier: "experimental"` only when the user opts in.
+   The release keeps their upstream sources under `skills/in-progress/`.
+   Add `-g` for global installation. Use a supported agent name such as
+   `codex` or `claude-code`. hstack is private and requires Git credentials,
+   GitHub CLI, or SSH.
 4. If the target project has its own `AGENTS.md`, report that skills are
    installed under `.agents/skills` and do not rewrite project instructions
    unless the user asks.
 5. Verify with `npx skills list -a <agent>` and report the target and scope.
 
-Keep AW, `poteto-mode` and `animatic` in the same Hstack installation. AW loads
-Poteto on every activation and uses Animatic's `MEDIA.md` and
-`scripts/build-media.mjs`. Archive standalone AW copies as development checkouts,
-then point their catalog entries and host links to Hstack. Preserve profiles,
-manual-only invocation flags and unrelated enabled skills.
+Keep AW, `poteto-mode` and `animatic` in the same Hstack installation. AW v7
+loads `poteto-mode/poteto-core.md` for style and judgment. Explicit
+`/poteto-mode` still loads the full skill. Keep Animatic's `MEDIA.md` and
+`scripts/build-media.mjs` with its skill.
 
 ## Update
 
@@ -49,6 +46,31 @@ opens a weekly PR in hstack; merging that PR makes the new versions available
 to installations. The Skills CLI does not schedule client-side updates, so
 explain how to schedule the appropriate update command if the user requests
 automatic updates on this machine.
+
+## Release links and catalog
+
+For installations backed by `~/.local/share/hstack-releases`, run the doctor
+from the release checkout. Replace `<release>` with an installed release name.
+
+```bash
+python3 scripts/sync-release-links.py --check --target-release <release> --exclude-in-progress
+python3 scripts/sync-release-links.py --apply --target-release <release> --exclude-in-progress
+```
+
+The first command reports release counts, stale paths and broken links as JSON.
+The second atomically switches `current`, normalizes managed host links and
+catalog paths, and reports the resulting state. With `--exclude-in-progress`,
+it removes managed experimental host links and disables their catalog entries.
+Omit that flag for an installation that opted in.
+
+Add `--preserve-unbundled` to both commands when optional skills still have a
+working `SKILL.md` in an older release and are absent from the target. The report
+lists those links and catalog entries under `preserved_unbundled`. Broken
+unbundled paths still block the rollout.
+
+The defaults cover the Codex and OpenCode global skill directories and
+`~/install/catalog/catalog.json`. Use `--host-dir` for other skill directories
+and `--catalog` for a different catalog.
 
 ## Already-bundled upstreams
 

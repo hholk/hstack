@@ -146,12 +146,31 @@ def make_fixture(root: Path) -> tuple[Path, Path, Path, Path, Path]:
     write(root / "curation/setup-hstack.md", "---\nname: setup-hstack\n---\n")
     write(root / "curation/animatic/SKILL.md", "---\nname: animatic\n---\n")
     write(root / "curation/animatic/scripts/build-media.mjs", "// curated renderer\n")
+    write(
+        pstack / "skills/poteto-mode/SKILL.md",
+        "---\nname: poteto-mode\ndisable-model-invocation: true\n---\nUse `code-review`.\n\n",
+    )
+    write(matt / "skills/in-progress/experiment/SKILL.md", "---\nname: experiment\n---\n")
+    write(
+        root / "curation/poteto-core-rules.md",
+        (Path(__file__).resolve().parents[1] / "curation/poteto-core-rules.md").read_text(),
+    )
     write(root / "curation/tdd.md", "---\nname: tdd\n---\n")
     (root / "curation/sources").mkdir(parents=True)
     return pstack, matt, taste, aw, stageshow
 
 
 class BuildSkillsTest(unittest.TestCase):
+    def test_rejects_poteto_digest_outside_size_budget(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            digest_source = root / "curation/poteto-core-rules.md"
+            for digest in ("too short", "word " * 501, "oversized " * 400):
+                with self.subTest(characters=len(digest)):
+                    write(digest_source, digest)
+                    with self.assertRaisesRegex(SystemExit, "at most 3200 characters"):
+                        build_skills.curate_poteto_core(root)
+
     def test_curates_pstack_help_links_and_is_repeatable(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -180,6 +199,26 @@ class BuildSkillsTest(unittest.TestCase):
                 second = file_snapshot(root)
 
             self.assertEqual(first, second)
+            poteto = root / "skills/poteto-mode"
+            digest = (poteto / "poteto-core.md").read_text(encoding="utf-8")
+            self.assertEqual(
+                (poteto / "SKILL.md").read_bytes(),
+                (pstack / "skills/poteto-mode/SKILL.md").read_bytes(),
+            )
+            self.assertEqual(digest, (root / "curation/poteto-core-rules.md").read_text())
+            self.assertLessEqual(len(digest), 3200)
+            self.assertGreaterEqual(len(digest.split()), 300)
+            self.assertLessEqual(len(digest.split()), 500)
+            self.assertTrue((root / "skills/in-progress/experiment/SKILL.md").is_file())
+            manifest = json.loads((root / "skills-manifest.json").read_text())
+            entries = {entry["name"]: entry for entry in manifest["skills"]}
+            self.assertEqual(entries["experiment"], {
+                "name": "experiment", "path": "skills/in-progress/experiment", "tier": "experimental",
+            })
+            self.assertEqual(entries["poteto-mode"]["tier"], "core")
+            self.assertEqual(entries["animatic"]["tier"], "core")
+            self.assertEqual(entries["custom"]["tier"], "core")
+            self.assertEqual(len(entries), json.loads((root / "UPSTREAMS.lock.json").read_text())["skill_count"])
             self.assertFalse((root / "skills/in-progress/animatic").exists())
             self.assertTrue((root / "skills/animatic/scripts/build-media.mjs").is_file())
             help_file = root / "skills/poteto-help/SKILL.md"
