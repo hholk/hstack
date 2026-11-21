@@ -1,0 +1,515 @@
+{
+  "version": 1,
+  "skills": [
+    {
+      "name": "animatic",
+      "path": "skills/animatic",
+      "tier": "core"
+    },
+    {
+      "name": "architect",
+      "path": "skills/architect",
+      "tier": "core"
+    },
+    {
+      "name": "arena",
+      "path": "skills/arena",
+      "tier": "core"
+    },
+    {
+      "name": "automate-me",
+      "path": "skills/automate-me",
+      "tier": "core"
+    },
+    {
+      "name": "aw",
+      "path": "skills/aw",
+      "tier": "core"
+    },
+    {
+      "name": "benchmark-checklist",
+      "path": "skills/benchmark-checklist",
+      "tier": "core"
+    },
+    {
+      "name": "blast-radius",
+      "path": "skills/blast-radius",
+      "tier": "core"
+    },
+    {
+      "name": "bro",
+      "path": "skills/bro",
+      "tier": "core"
+    },
+    {
+      "name": "correct",
+      "path": "skills/correct",
+      "tier": "core"
+    },
+    {
+      "name": "create-formal-verification-skill",
+      "path": "skills/create-formal-verification-skill",
+      "tier": "core"
+    },
+    {
+      "name": "create-verification-skill",
+      "path": "skills/create-verification-skill",
+      "tier": "core"
+    },
+    {
+      "name": "ask-matt",
+      "path": "skills/engineering/ask-matt",
+      "tier": "core"
+    },
+    {
+      "name": "codebase-design",
+      "path": "skills/engineering/codebase-design",
+      "tier": "core"
+    },
+    {
+      "name": "diagnosing-bugs",
+      "path": "skills/engineering/diagnosing-bugs",
+      "tier": "core"
+    },
+    {
+      "name": "domain-modeling",
+      "path": "skills/engineering/domain-modeling",
+      "tier": "core"
+    },
+    {
+      "name": "grill-with-docs",
+      "path": "skills/engineering/grill-with-docs",
+      "tier": "core"
+    },
+    {
+      "name": "h-code-review",
+      "path": "skills/engineering/h-code-review",
+      "tier": "core"
+    },
+    {
+      "name": "h-retro",
+      "path": "skills/engineering/h-retro",
+      "tier": "core"
+    },
+    {
+      "name": "implement",
+      "path": "skills/engineering/implement",
+      "tier": "core"
+    },
+    {
+      "name": "implement-spec",
+      "path": "skills/engineering/implement-spec",
+      "tier": "core"
+    },
+    {
+      "name": "improve-codebase-architecture",
+      "path": "skills/engineering/improve-codebase-architecture",
+      "tier": "core"
+    },
+    {
+      "name": "pr",
+      "path": "skills/engineering/pr",
+      "tier": "core"
+    },
+    {
+      "name": "prototype",
+      "path": "skills/engineering/prototype",
+      "tier": "core"
+    },
+    {
+      "name": "research",
+      "path": "skills/engineering/research",
+      "tier": "core"
+    },
+    {
+      "name": "setup-matt-pocock-skills",
+      "path": "skills/engineering/setup-matt-pocock-skills",
+      "tier": "core"
+    },
+    {
+      "name": "to-spec",
+      "path": "skills/engineering/to-spec",
+      "tier": "core"
+    },
+    {
+      "name": "to-tickets",
+      "path": "skills/engineering/to-tickets",
+      "tier": "core"
+    },
+    {
+      "name": "triage",
+      "path": "skills/engineering/triage",
+      "tier": "core"
+    },
+    {
+      "name": "wayfinder",
+      "path": "skills/engineering/wayfinder",
+      "tier": "core"
+    },
+    {
+      "name": "wizard",
+      "path": "skills/engineering/wizard",
+      "tier": "core"
+    },
+    {
+      "name": "figure-it-out",
+      "path": "skills/figure-it-out",
+      "tier": "core"
+    },
+    {
+      "name": "how",
+      "path": "skills/how",
+      "tier": "core"
+    },
+    {
+      "name": "chief-of-staff",
+      "path": "skills/in-progress/chief-of-staff",
+      "tier": "experimental"
+    },
+    {
+      "name": "claude-handoff",
+      "path": "skills/in-progress/claude-handoff",
+      "tier": "experimental"
+    },
+    {
+      "name": "loop-me",
+      "path": "skills/in-progress/loop-me",
+      "tier": "experimental"
+    },
+    {
+      "name": "setup-ts-deep-modules",
+      "path": "skills/in-progress/setup-ts-deep-modules",
+      "tier": "experimental"
+    },
+    {
+      "name": "writing-beats",
+      "path": "skills/in-progress/writing-beats",
+      "tier": "experimental"
+    },
+    {
+      "name": "writing-fragments",
+      "path": "skills/in-progress/writing-fragments",
+      "tier": "experimental"
+    },
+    {
+      "name": "writing-shape",
+      "path": "skills/in-progress/writing-shape",
+      "tier": "experimental"
+    },
+    {
+      "name": "in-your-own-words",
+      "path": "skills/in-your-own-words",
+      "tier": "core"
+    },
+    {
+      "name": "interrogate",
+      "path": "skills/interrogate",
+      "tier": "core"
+    },
+    {
+      "name": "ketchup",
+      "path": "skills/ketchup",
+      "tier": "core"
+    },
+    {
+      "name": "ketchup-video",
+      "path": "skills/ketchup-video",
+      "tier": "core"
+    },
+    {
+      "name": "implicit-state-machine",
+      "path": "skills/local/implicit-state-machine",
+      "tier": "core"
+    },
+    {
+      "name": "maintain-formal-verification-skill",
+      "path": "skills/maintain-formal-verification-skill",
+      "tier": "core"
+    },
+    {
+      "name": "maintain-verification-skill",
+      "path": "skills/maintain-verification-skill",
+      "tier": "core"
+    },
+    {
+      "name": "make-bot-ui",
+      "path": "skills/make-bot-ui",
+      "tier": "core"
+    },
+    {
+      "name": "git-guardrails-claude-code",
+      "path": "skills/misc/git-guardrails-claude-code",
+      "tier": "core"
+    },
+    {
+      "name": "migrate-to-shoehorn",
+      "path": "skills/misc/migrate-to-shoehorn",
+      "tier": "core"
+    },
+    {
+      "name": "scaffold-exercises",
+      "path": "skills/misc/scaffold-exercises",
+      "tier": "core"
+    },
+    {
+      "name": "setup-pre-commit",
+      "path": "skills/misc/setup-pre-commit",
+      "tier": "core"
+    },
+    {
+      "name": "no-comments",
+      "path": "skills/no-comments",
+      "tier": "core"
+    },
+    {
+      "name": "poteto-help",
+      "path": "skills/poteto-help",
+      "tier": "core"
+    },
+    {
+      "name": "poteto-mode",
+      "path": "skills/poteto-mode",
+      "tier": "core"
+    },
+    {
+      "name": "principle-attack-the-premise",
+      "path": "skills/principle-attack-the-premise",
+      "tier": "core"
+    },
+    {
+      "name": "principle-boundary-discipline",
+      "path": "skills/principle-boundary-discipline",
+      "tier": "core"
+    },
+    {
+      "name": "principle-build-the-lever",
+      "path": "skills/principle-build-the-lever",
+      "tier": "core"
+    },
+    {
+      "name": "principle-encode-lessons-in-structure",
+      "path": "skills/principle-encode-lessons-in-structure",
+      "tier": "core"
+    },
+    {
+      "name": "principle-exhaust-the-design-space",
+      "path": "skills/principle-exhaust-the-design-space",
+      "tier": "core"
+    },
+    {
+      "name": "principle-experience-first",
+      "path": "skills/principle-experience-first",
+      "tier": "core"
+    },
+    {
+      "name": "principle-explain-the-number",
+      "path": "skills/principle-explain-the-number",
+      "tier": "core"
+    },
+    {
+      "name": "principle-fix-root-causes",
+      "path": "skills/principle-fix-root-causes",
+      "tier": "core"
+    },
+    {
+      "name": "principle-foundational-thinking",
+      "path": "skills/principle-foundational-thinking",
+      "tier": "core"
+    },
+    {
+      "name": "principle-guard-the-context-window",
+      "path": "skills/principle-guard-the-context-window",
+      "tier": "core"
+    },
+    {
+      "name": "principle-laziness-protocol",
+      "path": "skills/principle-laziness-protocol",
+      "tier": "core"
+    },
+    {
+      "name": "principle-make-operations-idempotent",
+      "path": "skills/principle-make-operations-idempotent",
+      "tier": "core"
+    },
+    {
+      "name": "principle-migrate-callers-then-delete-legacy-apis",
+      "path": "skills/principle-migrate-callers-then-delete-legacy-apis",
+      "tier": "core"
+    },
+    {
+      "name": "principle-minimize-reader-load",
+      "path": "skills/principle-minimize-reader-load",
+      "tier": "core"
+    },
+    {
+      "name": "principle-model-the-domain",
+      "path": "skills/principle-model-the-domain",
+      "tier": "core"
+    },
+    {
+      "name": "principle-never-block-on-the-human",
+      "path": "skills/principle-never-block-on-the-human",
+      "tier": "core"
+    },
+    {
+      "name": "principle-outcome-oriented-execution",
+      "path": "skills/principle-outcome-oriented-execution",
+      "tier": "core"
+    },
+    {
+      "name": "principle-prove-it-works",
+      "path": "skills/principle-prove-it-works",
+      "tier": "core"
+    },
+    {
+      "name": "principle-redesign-from-first-principles",
+      "path": "skills/principle-redesign-from-first-principles",
+      "tier": "core"
+    },
+    {
+      "name": "principle-separate-before-serializing-shared-state",
+      "path": "skills/principle-separate-before-serializing-shared-state",
+      "tier": "core"
+    },
+    {
+      "name": "principle-sequence-verifiable-units",
+      "path": "skills/principle-sequence-verifiable-units",
+      "tier": "core"
+    },
+    {
+      "name": "principle-subtract-before-you-add",
+      "path": "skills/principle-subtract-before-you-add",
+      "tier": "core"
+    },
+    {
+      "name": "principle-test-behavior-not-implementation",
+      "path": "skills/principle-test-behavior-not-implementation",
+      "tier": "core"
+    },
+    {
+      "name": "principle-type-system-discipline",
+      "path": "skills/principle-type-system-discipline",
+      "tier": "core"
+    },
+    {
+      "name": "grill-me",
+      "path": "skills/productivity/grill-me",
+      "tier": "core"
+    },
+    {
+      "name": "grilling",
+      "path": "skills/productivity/grilling",
+      "tier": "core"
+    },
+    {
+      "name": "handoff",
+      "path": "skills/productivity/handoff",
+      "tier": "core"
+    },
+    {
+      "name": "teach",
+      "path": "skills/productivity/teach",
+      "tier": "core"
+    },
+    {
+      "name": "to-questionnaire",
+      "path": "skills/productivity/to-questionnaire",
+      "tier": "core"
+    },
+    {
+      "name": "wait-what",
+      "path": "skills/productivity/wait-what",
+      "tier": "core"
+    },
+    {
+      "name": "writing-for-agents",
+      "path": "skills/productivity/writing-for-agents",
+      "tier": "core"
+    },
+    {
+      "name": "recall",
+      "path": "skills/recall",
+      "tier": "core"
+    },
+    {
+      "name": "reflect",
+      "path": "skills/reflect",
+      "tier": "core"
+    },
+    {
+      "name": "setup-animatic",
+      "path": "skills/setup-animatic",
+      "tier": "core"
+    },
+    {
+      "name": "setup-hstack",
+      "path": "skills/setup-hstack",
+      "tier": "core"
+    },
+    {
+      "name": "setup-pstack",
+      "path": "skills/setup-pstack",
+      "tier": "core"
+    },
+    {
+      "name": "sharpen",
+      "path": "skills/sharpen",
+      "tier": "core"
+    },
+    {
+      "name": "show-me-your-work",
+      "path": "skills/show-me-your-work",
+      "tier": "core"
+    },
+    {
+      "name": "stageshow",
+      "path": "skills/stageshow",
+      "tier": "core"
+    },
+    {
+      "name": "statechart",
+      "path": "skills/statechart",
+      "tier": "core"
+    },
+    {
+      "name": "swarm",
+      "path": "skills/swarm",
+      "tier": "core"
+    },
+    {
+      "name": "design-taste-frontend",
+      "path": "skills/taste-skill",
+      "tier": "core"
+    },
+    {
+      "name": "tdd",
+      "path": "skills/tdd",
+      "tier": "core"
+    },
+    {
+      "name": "teach-code",
+      "path": "skills/teach-code",
+      "tier": "core"
+    },
+    {
+      "name": "technical-writing",
+      "path": "skills/technical-writing",
+      "tier": "core"
+    },
+    {
+      "name": "typescript-best-practices",
+      "path": "skills/typescript-best-practices",
+      "tier": "core"
+    },
+    {
+      "name": "unslop",
+      "path": "skills/unslop",
+      "tier": "core"
+    },
+    {
+      "name": "why",
+      "path": "skills/why",
+      "tier": "core"
+    }
+  ]
+}

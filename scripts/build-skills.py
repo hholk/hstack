@@ -123,6 +123,8 @@ def rewrite_skill_references(output: Path, old: str, new: str) -> int:
     )
     touched = 0
     for markdown_file in sorted(output.rglob("*.md")):
+        if markdown_file == output / "poteto-mode/SKILL.md":
+            continue
         text = markdown_file.read_text(encoding="utf-8")
         updated, count = pattern.subn(
             lambda match: f"{match.group('prefix')}{new}{match.group('suffix')}", text
@@ -230,6 +232,37 @@ def curate_pstack_help(help_dir: Path, pstack: Path, pstack_commit: str) -> None
 
 
 
+def curate_poteto_core(root: Path) -> None:
+    digest = (root / "curation/poteto-core-rules.md").read_text(encoding="utf-8")
+    digest = digest.rstrip() + "\n"
+    if not (300 <= len(digest.split()) <= 500 and len(digest) <= 3200):
+        raise SystemExit("Poteto core must contain 300–500 words and at most 3200 characters")
+    (root / "skills/poteto-mode/poteto-core.md").write_text(digest, encoding="utf-8")
+
+
+def write_skill_manifest(root: Path) -> int:
+    entries = {}
+    for skill_file in sorted((root / "skills").rglob("SKILL.md")):
+        text = skill_file.read_text(encoding="utf-8")
+        match = re.search(r"(?m)^name:\s*([^\n]+)$", text)
+        if not match:
+            raise SystemExit(f"Missing skill name in {skill_file}")
+        name = match.group(1).strip().strip("'\"")
+        if name in entries:
+            raise SystemExit(f"Duplicate skill name {name}: {entries[name]['path']} and {skill_file}")
+        path = skill_file.parent.relative_to(root)
+        entries[name] = {
+            "name": name,
+            "path": path.as_posix(),
+            "tier": "experimental" if path.parts[1:2] == ("in-progress",) else "core",
+        }
+    manifest = {"version": 1, "skills": list(entries.values())}
+    (root / "skills-manifest.json").write_text(
+        json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+    )
+    return len(entries)
+
+
 def build(pstack: Path, matt: Path, taste: Path, aw: Path, stageshow: Path) -> None:
     pstack_commit = git_commit(pstack)
     matt_commit = git_commit(matt)
@@ -316,7 +349,8 @@ def build(pstack: Path, matt: Path, taste: Path, aw: Path, stageshow: Path) -> N
             shutil.move(str(preserved_local), str(output / "local"))
 
         for markdown_file in output.rglob("*.md"):
-            if markdown_file.relative_to(output).parts[0] == STAGESHOW_SKILL:
+            relative = markdown_file.relative_to(output)
+            if relative.parts[0] == STAGESHOW_SKILL or relative == Path("poteto-mode/SKILL.md"):
                 continue
             original = markdown_file.read_text(encoding="utf-8")
             normalized = original.rstrip() + "\n"
@@ -328,16 +362,8 @@ def build(pstack: Path, matt: Path, taste: Path, aw: Path, stageshow: Path) -> N
         # snapshot of ask-matt keeps its original wording.
         apply_collision_renames(output)
 
-        names: dict[str, str] = {}
-        for skill_file in sorted(output.rglob("SKILL.md")):
-            text = skill_file.read_text(encoding="utf-8")
-            match = re.search(r"(?m)^name:\s*([^\n]+)$", text)
-            if not match:
-                raise SystemExit(f"Missing skill name in {skill_file}")
-            name = match.group(1).strip().strip("'\"")
-            if name in names:
-                raise SystemExit(f"Duplicate skill name {name}: {names[name]} and {skill_file}")
-            names[name] = str(skill_file.relative_to(ROOT))
+        curate_poteto_core(ROOT)
+        skill_count = write_skill_manifest(ROOT)
 
         licenses = ROOT / "LICENSES"
         licenses.mkdir(exist_ok=True)
@@ -379,7 +405,7 @@ def build(pstack: Path, matt: Path, taste: Path, aw: Path, stageshow: Path) -> N
                     "commit": stageshow_commit,
                 },
             ],
-            "skill_count": len(names),
+            "skill_count": skill_count,
         }
         if (matt_skills / "in-progress" / "animatic" / "SKILL.md").exists():
             lock["sources"].append({
@@ -399,12 +425,25 @@ def build(pstack: Path, matt: Path, taste: Path, aw: Path, stageshow: Path) -> N
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--pstack", type=Path, required=True)
-    parser.add_argument("--matt", type=Path, required=True)
-    parser.add_argument("--taste", type=Path, required=True)
-    parser.add_argument("--aw", type=Path, required=True)
-    parser.add_argument("--stageshow", type=Path, required=True)
+    parser.add_argument("--pstack", type=Path)
+    parser.add_argument("--matt", type=Path)
+    parser.add_argument("--taste", type=Path)
+    parser.add_argument("--aw", type=Path)
+    parser.add_argument("--stageshow", type=Path)
+    parser.add_argument(
+        "--refresh-metadata", action="store_true",
+        help="Regenerate the Poteto digest and manifest for the existing skills tree.",
+    )
     args = parser.parse_args()
+    upstream_options = ("pstack", "matt", "taste", "aw", "stageshow")
+    if args.refresh_metadata:
+        if any(getattr(args, option) for option in upstream_options):
+            parser.error("--refresh-metadata does not take upstream checkouts")
+        curate_poteto_core(ROOT)
+        write_skill_manifest(ROOT)
+        return
+    if any(getattr(args, option) is None for option in upstream_options):
+        parser.error("a full build requires --pstack, --matt, --taste, --aw, and --stageshow")
     build(
         args.pstack.resolve(),
         args.matt.resolve(),
