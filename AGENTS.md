@@ -7,9 +7,8 @@
   `curation/sources/` for review during upstream updates.
 - `skills/engineering/ask-matt/SKILL.md` keeps the local `/retro` follow-up;
   the sync script applies it over the upstream router skill.
-- StageShow has one documented, commit-locked local overlay for `film.mjs`:
-  `curation/stageshow-gate.md`. The builder checks the original Git blob SHA
-  before applying it. A changed upstream commit must trigger manual review.
+- StageShow is imported byte-identically. Its upstream 1.1.1 rehearsal-gate
+  exit-code fix is covered by `node scripts/test-stageshow-gate.mjs`.
 - Preserve the upstream license notices in `LICENSES/` when changing imported
   content.
 - Verify skill names are unique by frontmatter and relative links resolve

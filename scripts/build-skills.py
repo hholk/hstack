@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import re
 import shutil
@@ -15,31 +14,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PSTACK_HELP_PREFIX = "https://github.com/cursor/plugins/blob/main/pstack/"
 STAGESHOW_SKILL = "stageshow"
-# One reviewed local overlay, applied only to the exact upstream version. A new
-# upstream revision must be reviewed rather than silently losing this gate fix.
-STAGESHOW_PATCH_BASE_COMMIT = "802057409787133703c56001080169e347305572"
-STAGESHOW_FILM_BASE_BLOB = "d1c82a20332f4c847c8fea9f2b5b0a14347190e1"
-STAGESHOW_GATE_ORIGINAL = b"  process.exitCode = result.exitCode\n}\n\nconst shots = []"
-STAGESHOW_GATE_FIXED = b"  process.exitCode = Math.max(result.exitCode, process.exitCode || 0)\n}\n\nconst shots = []"
-
-
-def patch_stageshow_gate(film: Path, upstream_commit: str) -> None:
-    """Apply a single auditable overlay while checking the unmodified upstream bytes."""
-    if upstream_commit != STAGESHOW_PATCH_BASE_COMMIT:
-        raise SystemExit(
-            "StageShow upstream commit changed: review the rehearsal gate fix "
-            "and update the pinned overlay before refreshing upstreams."
-        )
-    source = film.read_bytes()
-    git_blob = hashlib.sha1(f"blob {len(source)}\0".encode() + source).hexdigest()
-    if git_blob != STAGESHOW_FILM_BASE_BLOB:
-        raise SystemExit(
-            "StageShow film.mjs differs from the reviewed upstream blob: "
-            "refusing to apply the local rehearsal gate overlay."
-        )
-    if source.count(STAGESHOW_GATE_ORIGINAL) != 1:
-        raise SystemExit("StageShow rehearsal gate patch anchor missing or ambiguous")
-    film.write_bytes(source.replace(STAGESHOW_GATE_ORIGINAL, STAGESHOW_GATE_FIXED))
 
 
 def copy_tree(source: Path, destination: Path) -> None:
@@ -320,7 +294,6 @@ def build(pstack: Path, matt: Path, taste: Path, aw: Path, stageshow: Path) -> N
 
         copy_skill_root(aw, output / "aw")
         copy_tree(stageshow / STAGESHOW_SKILL, output / STAGESHOW_SKILL)
-        patch_stageshow_gate(output / STAGESHOW_SKILL / "scripts" / "film.mjs", stageshow_commit)
 
         preserve_ask_matt_retro(
             output / "engineering" / "ask-matt" / "SKILL.md",

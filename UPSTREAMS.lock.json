@@ -3,7 +3,7 @@
     {
       "name": "pstack",
       "repository": "https://github.com/backnotprop/pstack",
-      "commit": "f51fdeba3d803ef90e4eaa4a95ffb4e76008ab37"
+      "commit": "c3464c11c60b1352d5e8f5f0428a3a6943837568"
     },
     {
       "name": "matt-pocock-skills",
@@ -24,7 +24,7 @@
       "name": "stageshow",
       "repository": "https://github.com/benjitaylor/skills",
       "path": "stageshow",
-      "commit": "802057409787133703c56001080169e347305572"
+      "commit": "299140fafd08df55a9c234e610c3f64af3f45531"
     },
     {
       "name": "matt-animatic-pr-1422",

@@ -20,8 +20,7 @@ jobs:
         run: |
           python3 scripts/test-build-skills.py
           python3 scripts/verify-aw.py
-      - name: Test upstream skill curation
-        run: python3 scripts/test-build-skills.py
+          node scripts/test-stageshow-gate.mjs
       - name: Open an update pull request
         uses: peter-evans/create-pull-request@v7
         with:
