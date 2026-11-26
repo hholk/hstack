@@ -182,6 +182,11 @@
       "tier": "experimental"
     },
     {
+      "name": "software-factory",
+      "path": "skills/in-progress/software-factory",
+      "tier": "experimental"
+    },
+    {
       "name": "writing-beats",
       "path": "skills/in-progress/writing-beats",
       "tier": "experimental"
@@ -434,6 +439,11 @@
     {
       "name": "reflect",
       "path": "skills/reflect",
+      "tier": "core"
+    },
+    {
+      "name": "reframe",
+      "path": "skills/reframe",
       "tier": "core"
     },
     {

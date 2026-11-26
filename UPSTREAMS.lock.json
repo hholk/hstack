@@ -3,17 +3,17 @@
     {
       "name": "pstack",
       "repository": "https://github.com/backnotprop/pstack",
-      "commit": "c3464c11c60b1352d5e8f5f0428a3a6943837568"
+      "commit": "c81f1bf680803f9e3f0cade6adb62593f43fb61f"
     },
     {
       "name": "matt-pocock-skills",
       "repository": "https://github.com/mattpocock/skills",
-      "commit": "59db609eb1e18aaf59b63284d0e52255aff0c63c"
+      "commit": "6f7f7831a625f040a8e06a0e7954826b87ce775a"
     },
     {
       "name": "taste-skill",
       "repository": "https://github.com/Leonxlnx/taste-skill",
-      "commit": "12af471f627f866411b4bd785b19646d3672784c"
+      "commit": "d1a2bb41d927083ac7118f60cfc9cdf711810ea0"
     },
     {
       "name": "automatic-workflow",
@@ -32,5 +32,5 @@
       "commit": "71009050da79506823464512ee76d71bbc014ce1"
     }
   ],
-  "skill_count": 102
+  "skill_count": 104
 }
