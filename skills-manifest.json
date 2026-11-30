@@ -177,6 +177,11 @@
       "tier": "experimental"
     },
     {
+      "name": "perfect-docs",
+      "path": "skills/in-progress/perfect-docs",
+      "tier": "experimental"
+    },
+    {
       "name": "setup-ts-deep-modules",
       "path": "skills/in-progress/setup-ts-deep-modules",
       "tier": "experimental"
