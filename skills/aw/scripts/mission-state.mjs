@@ -1,3 +1,4 @@
+import { resolveRunBinding } from "./run-context.mjs"
 import { createHash, randomUUID } from "node:crypto"
 import { closeSync, constants, fstatSync, fsyncSync, lstatSync, mkdirSync, openSync, readSync, realpathSync, renameSync, unlinkSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
@@ -19,11 +20,11 @@ const evidenceValid = (brief, item) => {
     check_id: criterion.verify.check_id, check_version: criterion.verify.check_version, command: criterion.verify.command } }).allowed
 }
 
-export const createMission = ({ brief, workspace, next_action }) => {
+export const createMission = ({ brief, workspace, next_action, run_id }) => {
   const valid = validateTaskBrief(brief)
   requireValue(valid.allowed, valid.reason)
   requireValue(text(next_action), "NEXT_ACTION_REQUIRED")
-  return { version: 1, workspace: realpathSync(workspace), sequence: 0, last_event_id: null, last_event_digest: null,
+  return { version: 1, ...(run_id ? { run_id } : {}), workspace: realpathSync(workspace), sequence: 0, last_event_id: null, last_event_digest: null,
     brief: structuredClone(brief), status: "active", next_action, needs_revision: false, contract_review: null, completion_review: null,
     main_confirmation: null, evidence: [], active_workers: [], dispatched_ids: [], builder_ids: [],
     recovery_ledger: [], authority_ledger: [], issues: [],
@@ -257,6 +258,8 @@ const missionWriteResult = (state, event) => {
   if (state.status !== "done" || event?.type !== "accept") return state
   const confirmation = state.main_confirmation
   return { ...state, attestation_payload: {
+    ...(state.run_id ? { run_id: state.run_id } : {}),
+    outcome: "VERIFIED",
     verify_id: confirmation.verify.result_ref,
     verify_exit_code: confirmation.verify.exit_code,
     semantic_success: true,
@@ -285,7 +288,9 @@ export const writeMission = (request) => {
     writeFileSync(lockFD, JSON.stringify({ pid: process.pid, event_id: request.event_id }))
     let previous
     try { previous = readState(target.file) } catch (error) { if (error.code !== "ENOENT") throw error }
-    const digest = hash({ brief: request.brief, event: request.event, next_action: request.next_action, snapshot_id: request.snapshot_id })
+    const runID = !request.event ? resolveRunBinding({ token: request.run_context, runIDs: [request.run_id],
+      stateDir: request.stateDir }).runID : undefined
+    const digest = hash({ ...(runID ? { run_id: runID } : {}), brief: request.brief, event: request.event, next_action: request.next_action, snapshot_id: request.snapshot_id })
     if (previous?.last_event_id === request.event_id) {
       requireValue(previous.last_event_digest === digest, "EVENT_ID_REUSED_WITH_DIFFERENT_INPUT")
       return missionWriteResult(previous, request.event)
@@ -296,7 +301,7 @@ export const writeMission = (request) => {
     const reconcilesTasks = ["collect", "attach", "checkpoint"].includes(request.event?.type)
     const newSnapshot = request.event?.type === "snapshot" ? request.event.snapshot_id : request.event?.type === "revise" ? request.event.brief?.snapshot_id : null
     requireValue(reconcilesTasks || request.snapshot_id === (newSnapshot ?? previous?.brief.snapshot_id ?? request.brief?.snapshot_id), "SNAPSHOT_REVALIDATION_REQUIRED")
-    const state = previous ? applyMissionEvent(previous, request.event) : createMission({ brief: request.brief, workspace: target.workspace, next_action: request.next_action })
+    const state = previous ? applyMissionEvent(previous, request.event) : createMission({ brief: request.brief, run_id: runID, workspace: target.workspace, next_action: request.next_action })
     state.sequence = (previous?.sequence ?? -1) + 1
     state.last_event_id = request.event_id
     state.last_event_digest = digest

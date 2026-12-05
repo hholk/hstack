@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto"
-import { closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync, readSync, realpathSync, unlinkSync, writeSync } from "node:fs"
+import { closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync, readFileSync, readSync, realpathSync, unlinkSync, writeSync } from "node:fs"
 import { homedir } from "node:os"
 import { join, resolve } from "node:path"
 
@@ -63,6 +63,22 @@ export const readRunContext = ({ token, profileHost, playbookVersion, stateDir =
         !Number.isSafeInteger(now) || now < value.issued_at || now >= value.expires_at) throw new Error("STALE_OR_FOREIGN_RUN_CONTEXT")
     return Object.freeze(value)
   } finally { closeSync(fd) }
+}
+
+// All supplied identities must agree. Never use a session-wide "latest" run.
+export const resolveRunBinding = ({ token, runIDs = [], profileHost, playbookVersion, stateDir } = {}) => {
+  const tokens = new Set([token, process.env.AW_RUN_CONTEXT].filter(Boolean))
+  if (tokens.size > 1) throw new Error("CONFLICTING_RUN_CONTEXT")
+  const [locator] = tokens
+  const context = locator ? readRunContext({ token: locator, stateDir,
+    profileHost: profileHost || process.env.AW_PROVIDER_HOST || "codex",
+    playbookVersion: playbookVersion || JSON.parse(readFileSync(process.env.AW_PLAYBOOK_PATH ||
+      new URL("../playbooks/current.json", import.meta.url), "utf8")).version }) : null
+  const ids = new Set([...runIDs, process.env.AW_RUN_ID, context?.run_id].filter((id) => id != null && id !== ""))
+  if (ids.size > 1) throw new Error("CONFLICTING_RUN_CONTEXT")
+  const [runID] = ids
+  if (runID !== undefined && !identifier(runID)) throw new Error("INVALID_RUN_ID")
+  return { runID, context }
 }
 
 export const closeRunContext = ({ token, stateDir = defaultStateDir() }) => {

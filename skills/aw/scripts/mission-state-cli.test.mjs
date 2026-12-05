@@ -35,7 +35,7 @@ test("export-tsv uses the persisted mission identity without a snapshot", (t) =>
 test("accept exposes attestation as a sibling of state without claiming a direct task was reviewed", (t) => {
   const { brief, confirmation, evidence, invoke } = mission(t)
   const snapshot = { snapshot_id: brief.snapshot_id }
-  invoke("write", { ...snapshot, brief: { ...brief, assurance: "direct" }, event_id: "init", expected_sequence: -1, next_action: "Verify" })
+  invoke("write", { ...snapshot, brief: { ...brief, assurance: "direct" }, run_id: "codex:initial-run", event_id: "init", expected_sequence: -1, next_action: "Verify" })
   invoke("write", { ...snapshot, event_id: "verified", expected_sequence: 0, event: { type: "evidence", evidence: [evidence], next_action: "Accept" } })
   const acceptance = invoke("write", { ...snapshot, event_id: "accepted", expected_sequence: 1,
     event: { type: "accept", main_confirmation: confirmation, next_action: "Report" } })
@@ -43,5 +43,6 @@ test("accept exposes attestation as a sibling of state without claiming a direct
   assert.equal(acceptance.state.status, "done")
   assert.equal(acceptance.attestation_payload.verify_id, confirmation.verify.result_ref)
   assert.equal(acceptance.attestation_payload.review_pass, null)
+  assert.equal(acceptance.attestation_payload.run_id, "codex:initial-run")
   assert.equal(Object.hasOwn(acceptance.state, "attestation_payload"), false)
 })

@@ -9,12 +9,23 @@ and host instructions take precedence over this authorization.
 ## Observe before changing
 
 Record the final run attestation with `usage.mjs attest`. The accepted mission
-write returns an `attestation_payload`. Add the observed `run_id` and any
-available quality facts, then submit the JSON with
-`node scripts/usage.mjs attest --file <path>`. Use `--outcome` for an observed
-final outcome and repeat `--skill-hint` for hint observations. Include known
-failures, main repair and teacher costs in the run record.
-Run `node scripts/usage.mjs operating` for two views of sanitized evidence:
+write returns an `attestation_payload` with `outcome: "VERIFIED"`. Add observed
+quality facts, such as the number of forbidden changes, and submit the payload
+with `node scripts/usage.mjs attest --file <path>`. A bound mission supplies
+its run ID. Standalone closeouts use the [host run context](run-context.md).
+For a standalone review, a passing review, successful verification, full scope
+coverage and zero forbidden changes together yield `VERIFIED`. An observed
+semantic failure yields `FAILED_VERIFICATION`. Supply `--outcome` when the host
+has an explicit final status, including a blocked or partial result.
+For observed parent rework, include its count and the diagnosed category via
+`--rework-reason` as described in [telemetry](telemetry.md). Repeat `--skill-hint`
+for hint observations and include observed teacher costs in the run record.
+Use `node scripts/usage.mjs operating --run-id <observed-id>` to inspect the
+recorded outcome alongside its accepted, failed or unknown classification.
+Start with `node scripts/usage.mjs operating --summary`. It counts each distinct
+unknown run once per applicable reason. Counts can overlap. A missing host
+attestation is one reason and suppresses its dependent verification fields.
+Use the full `operating` report for cell and route detail:
 
 - `route_rollups` group by `playbook_version`, `host`, `route` and `worker_model`.
   Compare the same task classes within those cohorts and retain accepted, failed

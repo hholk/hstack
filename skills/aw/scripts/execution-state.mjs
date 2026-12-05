@@ -98,19 +98,20 @@ export const assessCompletionReview = ({ brief, review, builder_ids = [] } = {})
   return decision(true, null, { report_ref: review.report_ref })
 }
 
+export const replanActions = Object.freeze({
+  scope: "REVISE_BRIEF", criteria: "REVISE_BRIEF", topology: "REPLAN_TASKS",
+  environment: "RESTORE_ENVIRONMENT", implementation: "FIX_IMPLEMENTATION",
+  validation: "REPAIR_VERIFICATION", evidence: "REPAIR_VERIFICATION",
+})
+
 export const assessReplan = ({ brief, diagnosis } = {}) => {
   const valid = validateTaskBrief(brief)
   if (!valid.allowed) return valid
-  const actions = {
-    scope: "REVISE_BRIEF", criteria: "REVISE_BRIEF", topology: "REPLAN_TASKS",
-    environment: "RESTORE_ENVIRONMENT", implementation: "FIX_IMPLEMENTATION",
-    validation: "REPAIR_VERIFICATION", evidence: "REPAIR_VERIFICATION",
-  }
-  if (!diagnosis || !Object.hasOwn(actions, diagnosis.earliest_invalid_artifact) ||
+  if (!diagnosis || !Object.hasOwn(replanActions, diagnosis.earliest_invalid_artifact) ||
       ![diagnosis.issue_id, diagnosis.reason, diagnosis.evidence_ref, diagnosis.next_action].every(text) ||
       !Array.isArray(diagnosis.affected_criteria) || !unique(diagnosis.affected_criteria) ||
       diagnosis.affected_criteria.some((id) => !brief.success.some((item) => item.id === id))) return decision(false, "ROOT_ARTIFACT_DIAGNOSIS_REQUIRED")
-  return decision(true, null, { action: actions[diagnosis.earliest_invalid_artifact],
+  return decision(true, null, { action: replanActions[diagnosis.earliest_invalid_artifact],
     revise_objective: ["scope", "criteria"].includes(diagnosis.earliest_invalid_artifact),
     invalidate_completion: true, invalidate_criteria: diagnosis.affected_criteria,
     next_action: diagnosis.next_action, recovery_budget_reset: false })

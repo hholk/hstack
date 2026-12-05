@@ -8,15 +8,18 @@ review. `model_capability.status` remains `unverified` after context validation.
 
 OpenCode's existing plugin supplies `AW_RUN_CONTEXT`, `AW_RUN_ID` and state/policy
 location through `shell.env` for the exact active root and its child sessions.
-Ordinary resolver calls consume that context automatically. Unbound terminals
+The resolver, mission initialization and `usage.mjs attest` consume that context automatically. Unbound terminals
 and ended sessions receive empty run/context values, so they cannot inherit a
 different run. Idle and a new activation close the old locator.
 
 Codex's hook CLI uses the native `session_id` plus `turn_id` for a separate turn
-ledger. On an AW `UserPromptSubmit`, its structured `additionalContext` contains
+ledger. An explicit AW prefix or a trailing standalone `$aw` activates the hook. On `UserPromptSubmit`, its structured `additionalContext` contains
 `--run-context TOKEN`. Main appends that exact option to the ordinary resolver
-command. This is automatic model-visible return; it does not mutate a persistent
-shell environment or rewrite a tool call. Missing turn metadata produces no
+command. For checkpointed work, pass `run_context` in the mission initialization
+or use the resolver's returned `run_id`. The mission persists the ID and includes
+it in its accepted payload, including after a restart. Submit that file directly.
+For a standalone review, pass the same `--run-context TOKEN` to `usage.mjs attest`
+before Stop. The hook supplies context for this turn through developer context. Missing turn metadata produces no
 automatic locator. Copilot keeps independently known exact `--run-id` input.
 
 The resolver validates the locator's provider, playbook and lifetime before

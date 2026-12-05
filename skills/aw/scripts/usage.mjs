@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs"
+import { resolveRunBinding } from "./run-context.mjs"
 import { operatingReport } from "./operating-report.mjs"
 import { homedir } from "node:os"
 import { join } from "node:path"
@@ -54,7 +55,8 @@ const doctor = (stateDir) => inspectStore(stateDir, (records) => {
     return { runs: matching.length, attested: matching.filter((run) => run.quality.attested).length }
   }
   const tokenObserved = (actor) => actor.used && Number.isFinite(actor.tokens)
-  const report = operatingReport(runs, [], operatingOptions(operatingPolicy()))
+  const policy = operatingPolicy()
+  const trial = policy?.active_trial ? operatingReport(runs, [], { ...operatingOptions(policy), summary: true }).active_trial : null
   return {
     schema_version: 4,
     valid_runs: records.length,
@@ -67,7 +69,7 @@ const doctor = (stateDir) => inspectStore(stateDir, (records) => {
       worker: runs.filter((run) => tokenObserved(run.actors.worker)).length,
       teacher: runs.filter((run) => tokenObserved(run.actors.teacher)).length,
     },
-    active_trial: report.active_trial,
+    active_trial: trial,
   }
 })
 
@@ -78,7 +80,6 @@ try {
   } else if (command === "attest") {
     const skillHints = skillHintArgs()
     const input = process.argv.includes("--file") ? JSON.parse(readFileSync(requiredArg("--file"), "utf8")) : {
-      run_id: requiredArg("--run-id"),
       verify_id: requiredArg("--verify-id"),
       verify_exit_code: Number(requiredArg("--verify-exit-code")),
       semantic_success: booleanArg("--semantic-success"),
@@ -89,8 +90,13 @@ try {
       accepted_worker_actions: Number(requiredArg("--accepted-worker-actions")),
       parent_rework: Number(requiredArg("--parent-rework")),
     }
+    const { runID } = resolveRunBinding({ stateDir,
+      runIDs: [input.run_id, process.argv.includes("--run-id") ? requiredArg("--run-id") : undefined],
+      token: process.argv.includes("--run-context") ? requiredArg("--run-context") : undefined })
     const attestation = appendAttestation({
       ...input,
+      run_id: runID,
+      ...(process.argv.includes("--rework-reason") ? { rework_reason: requiredArg("--rework-reason") } : {}),
       ...(process.argv.includes("--outcome") ? { outcome: requiredArg("--outcome") } : {}),
       ...(skillHints.length ? { skill_hints: skillHints } : {}),
     }, stateDir)
@@ -178,8 +184,17 @@ try {
   } else if (command === "operating") {
     const registry = JSON.parse(readFileSync(new URL("../prompts/profiles.json", import.meta.url), "utf8"))
     const policy = operatingPolicy()
-    const report = operatingReport(filteredRuns(diagnosticRuns()), registry.measurement.cheap_models, operatingOptions(policy))
-    process.stdout.write(`${JSON.stringify({ ...report, excluded_records: invalidRecords.length,
+    const runID = process.argv.includes("--run-id") ? requiredArg("--run-id") : null
+    const runs = filteredRuns(diagnosticRuns()).filter((run) => !runID || run.run_id === runID)
+    const report = operatingReport(runs, registry.measurement.cheap_models,
+      { ...operatingOptions(policy), summary: process.argv.includes("--summary") })
+    const selected = runID ? runs.at(-1) : null
+    process.stdout.write(`${JSON.stringify({ ...report, ...(runID ? {
+      run_outcome: selected?.outcome ?? null,
+      run_usage: selected ? Object.fromEntries(Object.entries(selected.actors).filter(([, actor]) => actor.used)
+        .map(([role, actor]) => [role, actor.tokens])) : null,
+    } : {}),
+      excluded_records: invalidRecords.length,
       operating_learning: policy }, null, 2)}\n`)
   } else if (command === "doctor") {
     process.stdout.write(`${JSON.stringify(doctor(stateDir), null, 2)}\n`)

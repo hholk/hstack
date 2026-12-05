@@ -220,7 +220,7 @@ test("accept returns the observed attestation payload without persisting it", (t
   const request = { ...f.context, expected_sequence: last.sequence, event_id: "accepted", event }
   const accepted = writeMission(request)
   assert.deepEqual(accepted.attestation_payload, {
-    verify_id: f.confirmation.verify.result_ref, verify_exit_code: 0, semantic_success: true,
+    outcome: "VERIFIED", verify_id: f.confirmation.verify.result_ref, verify_exit_code: 0, semantic_success: true,
     scope_covered: 1, scope_total: 1, review_pass: true,
     forbidden_changes: null, accepted_worker_actions: null, parent_rework: null,
   })

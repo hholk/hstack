@@ -5,6 +5,8 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { spawnSync } from "node:child_process"
 import { appendAttestation, appendRun, compareRecipes, normalizeRun, readRuns } from "./evidence.mjs"
+import { writeMission } from "./mission-state.mjs"
+import { fixture } from "./test-fixtures/mission.mjs"
 import { operatingReport } from "./operating-report.mjs"
 
 const usageScript = new URL("./usage.mjs", import.meta.url).pathname
@@ -262,6 +264,61 @@ test("host attestations update outcomes and carry bounded, sanitized skill obser
   assert.equal(updated.work.parent_rework, null)
   assert.equal(updated.outcome, "VERIFIED")
   assert.deepEqual(updated.skill_hints, expected)
+})
+
+test("review closeout records observed results and rework under the same run ID", (t) => {
+  const stateDir = mkdtempSync(join(tmpdir(), "aw-review-closeout-"))
+  t.after(() => rmSync(stateDir, { recursive: true, force: true }))
+  const invoke = (...args) => spawnSync(process.execPath, [usageScript, ...args], {
+    encoding: "utf8", env: { ...process.env, AW_STATE_DIR: stateDir },
+  })
+  const file = join(stateDir, "review.json")
+  const item = run({ runID: "review", recipe: "acceptance-routing-v7", taskID: "review" })
+  const { brief, review, completion, evidence, confirmation } = fixture()
+  const scope = { stateDir, workspace: stateDir, task_id: brief.task_id, snapshot_id: brief.snapshot_id }
+  let mission = writeMission({ ...scope, brief, event_id: "init", expected_sequence: -1, next_action: "Review" })
+  for (const event of [{ type: "contract_review", review }, { type: "evidence", evidence: [evidence] },
+    { type: "completion_review", review: completion }, { type: "accept", main_confirmation: confirmation }]) {
+    mission = writeMission({ ...scope, event_id: event.type, expected_sequence: mission.sequence,
+      event: { ...event, next_action: "Record the observed result" } })
+  }
+  const cases = [
+    ["mission", { ...mission.attestation_payload, forbidden_changes: 0 }, "VERIFIED", "accepted"],
+    ["passed", {}, "VERIFIED", "accepted"],
+    ["failed", { semantic_success: false, verify_exit_code: 1 }, "FAILED_VERIFICATION", "failed"],
+    ["open", { scope_covered: 0 }, undefined, "unknown"],
+    ["no-review", { review_pass: false }, undefined, "unknown"],
+    ["missing-proof", mission.attestation_payload, "VERIFIED", "unknown"],
+    ["blocked", { outcome: "BLOCKED_ENVIRONMENT" }, "BLOCKED_ENVIRONMENT", "unknown"],
+  ]
+  for (const [id, facts, expected, bucket] of cases) {
+    appendRun({ ...item, route: "review", run_id: id, outcome: "PARTIAL_WITH_UNKNOWN" }, stateDir)
+    writeFileSync(file, JSON.stringify({ ...item.quality, ...facts, parent_rework: 1 }))
+    const result = invoke("attest", "--file", file, "--run-id", id, "--rework-reason", "evidence")
+    assert.equal(result.status, 0, result.stderr)
+    assert.equal(JSON.parse(result.stdout).outcome, expected)
+    const operating = invoke("operating", "--run-id", id)
+    assert.equal(operating.status, 0, operating.stderr)
+    const { runs, run_outcome, groups: [group] } = JSON.parse(operating.stdout)
+    assert.equal(run_outcome, expected ?? "PARTIAL_WITH_UNKNOWN")
+    assert.equal(runs, 1)
+    assert.deepEqual(group.run_ids, [id])
+    assert.equal(group[bucket], 1)
+    const detail = JSON.parse(operating.stdout)
+    assert.equal(detail.outcomes[bucket], 1)
+    if (id === "missing-proof") assert.deepEqual(detail.unknown_reasons, { "forbidden_changes.unknown": 1 })
+    if (bucket !== "unknown") assert.deepEqual(detail.unknown_reasons, {})
+
+    assert.deepEqual(group.rework_reasons, { evidence: 1 })
+  }
+  const summary = JSON.parse(invoke("operating", "--summary").stdout)
+  assert.deepEqual(summary.outcomes, { accepted: 2, failed: 1, unknown: 4 })
+  assert.equal(summary.unknown_reasons["outcome.PARTIAL_WITH_UNKNOWN"], 2)
+  assert.equal(summary.groups, undefined)
+  assert.equal(summary.route_rollups, undefined)
+  writeFileSync(file, JSON.stringify({ ...item.quality, run_id: "passed", parent_rework: 1 }))
+  assert.equal(invoke("attest", "--file", file, "--run-id", "failed").status, 1)
+  assert.equal(invoke("attest", "--file", file, "--rework-reason", "arbitrary private text").status, 1)
 })
 
 test("operating reports roll up fragmented cells and evaluate dated trials", () => {

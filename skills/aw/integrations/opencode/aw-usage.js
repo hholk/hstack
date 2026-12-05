@@ -24,7 +24,7 @@ const rootFor = (sessionID) => {
   const seen = new Set()
   while (current && !seen.has(current)) {
     seen.add(current)
-    if (get(current).active) return current
+    if (sessions.get(current)?.active) return current
     current = parentBySession.get(current)
   }
   return null
@@ -85,13 +85,27 @@ const start = (sessionID) => {
     playbookVersion: playbook.version, scopeRef: createHash("sha256").update(`${sessionID}\0${activation}`).digest("hex"), stateDir })
 }
 const routeFromPath = (path = "") => path.match(/workflows\/(explore|diagnose|fix|implement|review)\.md$/)?.[1]
-const messageTokens = ({ tokens = {} }) => Number.isFinite(tokens.total)
-  ? tokens.total
-  : (tokens.input || 0) + (tokens.output || 0) + (tokens.reasoning || 0)
-    + (tokens.cache?.read || 0) + (tokens.cache?.write || 0)
+const validCount = (value) => Number.isSafeInteger(value) && value >= 0
+const sumCounts = (...parts) => {
+  if (!parts.every(validCount)) return null
+  const total = parts.reduce((sum, part) => sum + part, 0)
+  return validCount(total) ? total : null
+}
 const sessionActor = (sessionID, rootID) => sessionID === rootID
   ? "main" : get(sessionID).agent === "aw-teacher" ? "teacher" : "worker"
-const sessionTokens = (sessionID) => [...get(sessionID).messages.values()].reduce((sum, message) => sum + message.tokens, 0)
+const actorTokens = (sessionIDs) => {
+  if (!sessionIDs.length) return null
+  let sum = 0
+  for (const id of sessionIDs) {
+    const messages = get(id).messages
+    if (!messages.size) return null
+    for (const message of messages.values()) {
+      if (message.tokens === null) return null
+      sum += message.tokens
+    }
+  }
+  return validCount(sum) ? sum : null
+}
 const resolvedModels = (sessionIDs) => [...new Set(sessionIDs.flatMap((sessionID) => [...get(sessionID).messages.values()].map((message) => message.model).filter(Boolean)))]
 const actor = (tokens, resolvedModel, requestedModel = resolvedModel, used = Boolean(resolvedModel || Number.isFinite(tokens)), fallbackReason = null) => ({
   used,
@@ -177,6 +191,7 @@ export const AwUsagePlugin = async () => ({
   },
   "shell.env": async (input, output) => {
     // An unbound terminal or ended session must not inherit another run's ID.
+    output.env.AW_PROVIDER_HOST = "opencode"
     output.env.AW_RUN_CONTEXT = ""
     output.env.AW_RUN_ID = ""
     output.env.AW_PLAYBOOK_VERSION = ""
@@ -203,15 +218,19 @@ export const AwUsagePlugin = async () => ({
     }
     if (event.type === "message.updated") {
       const info = event.properties.info
-      if (info?.role !== "assistant" || !info.sessionID || !info.tokens) return
-      const model = info.providerID && info.modelID ? `${info.providerID}/${info.modelID}` : null
+      if (info?.role !== "assistant" || !info.sessionID || !info.id) return
+      const rootID = rootFor(info.sessionID)
+      if (!rootID) return
       const messageState = get(info.sessionID)
       if (info.agent) messageState.agent = info.agent
       const prior = messageState.messages.get(info.id)
-      const tokens = messageTokens(info)
+      const model = info.providerID && info.modelID ? `${info.providerID}/${info.modelID}` : prior?.model ?? null
+      const usage = info.tokens
+      const input = sumCounts(usage?.input, usage?.cache?.read ?? 0, usage?.cache?.write ?? 0)
+      const output = sumCounts(usage?.output, usage?.reasoning ?? 0)
+      const tokens = usage ? (validCount(usage.total) ? usage.total : sumCounts(input, output)) : prior?.tokens ?? null
       messageState.messages.set(info.id, { tokens, model })
-      const rootID = rootFor(info.sessionID)
-      if (rootID && (!prior || prior.tokens !== tokens || prior.model !== model)) {
+      if (!prior || prior.tokens !== tokens || prior.model !== model) {
         const active = get(rootID).active
         active.timeline.push({
           at_ms: Math.max(0, Date.now() - active.startedAt),
@@ -219,8 +238,8 @@ export const AwUsagePlugin = async () => ({
           phase: active.routes.at(-1) || "unknown",
           event: "message",
           duration_ms: null,
-           input_tokens: (info.tokens.input || 0) + (info.tokens.cache?.read || 0) + (info.tokens.cache?.write || 0),
-          output_tokens: (info.tokens.output || 0) + (info.tokens.reasoning || 0),
+          input_tokens: input,
+          output_tokens: output,
           tool_category: null,
           result_code: null,
           signature: null,
@@ -250,10 +269,10 @@ export const AwUsagePlugin = async () => ({
     const teacherModels = resolvedModels(teacherIDs)
     const mainModel = mainModels.length === 1 ? mainModels[0] : mainModels.length > 1 ? `mixed:${mainModels.join(",")}` : null
     const workerModel = workerModels.length === 1 ? workerModels[0] : workerModels.length > 1 ? `mixed:${workerModels.join(",")}` : null
-    const mainTokens = mainModels.length ? sessionTokens(rootID) : null
-    const workerTokens = workerModels.length ? workerIDs.reduce((sum, childID) => sum + sessionTokens(childID), 0) : null
+    const mainTokens = actorTokens([rootID])
+    const workerTokens = actorTokens(workerIDs)
     const teacherModel = teacherModels.length === 1 ? teacherModels[0] : teacherModels.length > 1 ? `mixed:${teacherModels.join(",")}` : null
-    const teacherTokens = teacherModels.length ? teacherIDs.reduce((sum, id) => sum + sessionTokens(id), 0) : null
+    const teacherTokens = actorTokens(teacherIDs)
     const policy = readSelectionReceipt({ runID: active.runID, profileHost: "opencode", playbookVersion: active.playbookVersion, startedAt: active.startedAt, stateDir })
     const selected = policy.receipt
     closeRunContext({ token: active.contextToken, stateDir })
