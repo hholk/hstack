@@ -42,6 +42,42 @@ test("separates native Opus teacher usage and includes cached tokens without dou
   assert.equal(item.timeline.filter(e => e.event === "message" && e.actor === "teacher").length, 1)
 })
 
+test("OpenCode keeps native totals without a model and marks missing child counters unknown", async (t) => {
+  const stateDir = mkdtempSync(join(tmpdir(), "aw-plugin-partial-"))
+  const prior = process.env.AW_STATE_DIR
+  process.env.AW_STATE_DIR = stateDir
+  t.after(() => {
+    if (prior === undefined) delete process.env.AW_STATE_DIR
+    else process.env.AW_STATE_DIR = prior
+    rmSync(stateDir, { recursive: true, force: true })
+  })
+  const { AwUsagePlugin } = await import(`./aw-usage.js?test=partial-${Date.now()}`)
+  const hooks = await AwUsagePlugin()
+  await hooks["tool.execute.before"]({ tool: "skill", sessionID: "root" }, { args: { name: "aw" } })
+  for (const id of ["observed", "empty"]) {
+    await hooks.event({ event: { type: "session.created", properties: { info: { id, parentID: "root" } } } })
+  }
+  for (const [sessionID, tokens] of [["root", { total: 14 }], ["observed", { total: 0 }], ["empty", {}]]) {
+    await hooks.event({ event: { type: "message.updated", properties: { info: {
+      role: "assistant", id: "message", sessionID, ...(sessionID === "root" ? {} : { providerID: "provider", modelID: "worker" }), tokens,
+    } } } })
+  }
+  const env = {}
+  await hooks["shell.env"]({ sessionID: "root" }, { env })
+  const payload = join(stateDir, "verification.json")
+  writeFileSync(payload, JSON.stringify({ verify_id: "checked" }))
+  const attest = spawnSync(process.execPath, [new URL("../../scripts/usage.mjs", import.meta.url).pathname, "attest", "--file", payload],
+    { encoding: "utf8", env: { ...process.env, ...env } })
+  assert.equal(attest.status, 0, attest.stderr)
+  assert.equal(JSON.parse(attest.stdout).run_id, env.AW_RUN_ID)
+  await hooks.event({ event: { type: "session.idle", properties: { sessionID: "root" } } })
+  const [record] = readRuns(stateDir)
+  assert.equal(record.actors.main.tokens, 14)
+  assert.equal(record.actors.main.resolved_model, null)
+  assert.equal(record.actors.worker.tokens, null)
+  assert.equal(record.tokens.operational_total, null)
+})
+
 test("records one prompt-free v4 trace with components and repeated-read waste", async () => {
   const stateDir = mkdtempSync(join(tmpdir(), "aw-plugin-"))
   process.env.AW_STATE_DIR = stateDir

@@ -13,9 +13,9 @@ scope and the configured bounds. No tests, synthetic tasks or benchmarks are
 required for these provisional trials. Keep unknown acceptance and missing usage
 visible. Quality requirements remain unchanged.
 
-Read relevant observations and inspect `usage.mjs operating` for
-`route_rollups`, `skill_hints` and `active_trial`. Use `usage.mjs doctor` to
-check evidence coverage and trial status. Use `waste` and `teacher` as needed.
+Start with `usage.mjs operating --summary` for outcomes, reasons, skill hints
+and trial status. Inspect the full report for route detail and use
+`usage.mjs doctor` for evidence coverage. Use `waste` and `teacher` as needed.
 Reconcile `operating_learning.active_trial` in `playbooks/current.json` before
 creating another.
 Preserve the old selection, evidence IDs, hypothesis and rollback condition.

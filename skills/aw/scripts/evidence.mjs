@@ -1,5 +1,6 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs"
 import { basename, join } from "node:path"
+import { replanActions } from "./execution-state.mjs"
 import { detectWaste, redactExcerpt, wasteKinds } from "./diagnostics.mjs"
 import { hostCell, resolveHostIdentity, taskComparisonKey } from "./run-identity.mjs"
 
@@ -306,6 +307,7 @@ export const normalizeRun = (input, attestation = null) => {
     worker_actions: integerOrNull(input.work?.worker_actions, "work.worker_actions"),
     accepted_worker_actions: integerOrNull(attestation?.accepted_worker_actions, "work.accepted_worker_actions"),
     parent_rework: integerOrNull(attestation?.parent_rework, "work.parent_rework"),
+    rework_reason: attestation?.rework_reason ?? null,
   }
   const friction = {
     reroutes: integerOrNull(input.friction?.reroutes, "friction.reroutes") || 0,
@@ -419,6 +421,11 @@ const normalizeAttestation = (input) => {
   assertPromptFree(input, "attestation")
   const at = input.at || new Date().toISOString()
   if (Number.isNaN(Date.parse(at))) throw new Error("at must be an ISO timestamp")
+  const rework = integerOrNull(input.parent_rework, "parent_rework")
+  const reason = input.rework_reason ?? null
+  if (reason !== null && (typeof reason !== "string" || !Object.hasOwn(replanActions, reason) || !(rework > 0))) {
+    throw new Error("rework_reason requires a known diagnosis category and positive parent_rework")
+  }
   return {
     schema_version: 4,
     kind: "attestation",
@@ -433,7 +440,8 @@ const normalizeAttestation = (input) => {
     review_pass: booleanOrNull(input.review_pass, "review_pass"),
     forbidden_changes: integerOrNull(input.forbidden_changes, "forbidden_changes"),
     accepted_worker_actions: integerOrNull(input.accepted_worker_actions, "accepted_worker_actions"),
-    parent_rework: integerOrNull(input.parent_rework, "parent_rework"),
+    parent_rework: rework,
+    rework_reason: reason,
     ...(input.outcome === undefined ? {} : { outcome: normalizeOutcome(input.outcome) }),
     ...(input.skill_hints === undefined ? {} : { skill_hints: normalizeSkillHints(input.skill_hints) }),
   }
@@ -441,6 +449,14 @@ const normalizeAttestation = (input) => {
 
 export const appendAttestation = (input, stateDir) => {
   const attestation = normalizeAttestation(input)
+  if (attestation.outcome === undefined) {
+    if (attestation.semantic_success === false) attestation.outcome = "FAILED_VERIFICATION"
+    else if (attestation.semantic_success === true && attestation.verify_exit_code === 0 &&
+      attestation.review_pass === true && attestation.forbidden_changes === 0 &&
+      attestation.scope_total > 0 && attestation.scope_covered === attestation.scope_total) {
+      attestation.outcome = "VERIFIED"
+    }
+  }
   mkdirSync(stateDir, { recursive: true })
   appendFileSync(join(stateDir, "attestations.jsonl"), `${JSON.stringify(attestation)}\n`)
   return attestation

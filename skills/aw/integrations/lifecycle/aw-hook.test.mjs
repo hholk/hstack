@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { spawnSync } from "node:child_process"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -129,6 +129,52 @@ test("Codex records native counts for main, worker and teacher without counting 
   assert.equal(workerEvents[0].output_tokens, 2)
   assert.doesNotMatch(readFileSync(join(stateDir, "runs.jsonl"), "utf8"), /private prompt|codex-session|worker-id|teacher-id/)
   assert.equal(dispatch("SessionEnd").run, null)
+})
+
+test("Codex Stop reads only a final, exact native turn receipt when direct usage is absent", (t) => {
+  const { stateDir, playbookPath } = fixture()
+  const priorHome = process.env.CODEX_HOME
+  process.env.CODEX_HOME = stateDir
+  t.after(() => {
+    if (priorHome === undefined) delete process.env.CODEX_HOME
+    else process.env.CODEX_HOME = priorHome
+    rmSync(stateDir, { recursive: true, force: true })
+  })
+  const sessions = join(stateDir, "sessions")
+  mkdirSync(sessions)
+  const path = join(sessions, "rollout-fixture-session.jsonl")
+  const dispatch = (name, turn, fields) => handleHook("codex", {
+    hook_event_name: name, session_id: "session", turn_id: turn, ...fields,
+  }, { stateDir, playbookPath })
+  const final = { type: "response_item", payload: { type: "message", role: "assistant", content: [], phase: "final_answer" } }
+  const receipt = (turn, thread = "session") => ({ type: "token_usage_record", payload: {
+    thread_id: thread, turn_id: turn, turn_token_usage: { total_tokens: 17 }, thread_token_usage: { total_tokens: 999 },
+  } })
+  for (const [turn, rows, expected] of [
+    ["ok", [final, receipt("ok")], 17],
+    ["foreign", [final, receipt("other")], null],
+    ["other-thread", [final, receipt("other-thread", "other")], null],
+    ["partial", [final, receipt("partial"), { type: "response_item", payload: { type: "function_call" } }], null],
+    ["no-final", [receipt("no-final")], null],
+    ["outside-window", [final, receipt("outside-window"), { padding: "x".repeat(65536) }], null],
+  ]) {
+    writeFileSync(path, rows.map(row => JSON.stringify(row)).join("\n") + "\n")
+    dispatch("UserPromptSubmit", turn, { prompt: "Please review. $aw" })
+    assert.equal(dispatch("Stop", turn, { transcript_path: path }).run.actors.main.tokens, expected)
+  }
+  const childPath = join(sessions, "rollout-fixture-child.jsonl")
+  for (const [parent, lifetime, expected] of [["first", 17, 17], ["resumed", 83, null]]) {
+    const childReceipt = receipt("child-turn", "child")
+    childReceipt.payload.root_turn_id = parent
+    childReceipt.payload.thread_token_usage.total_tokens = lifetime
+    writeFileSync(childPath, [final, childReceipt].map(row => JSON.stringify(row)).join("\n") + "\n")
+    dispatch("UserPromptSubmit", parent, { prompt: "$aw review" })
+    dispatch("SubagentStop", parent, { agent_id: "child", agent_type: "aw-worker", agent_transcript_path: childPath })
+    assert.equal(dispatch("Stop", parent, { usage: { total_tokens: 10 } }).run.actors.worker.tokens, expected)
+  }
+  writeFileSync(path, [final, receipt("mismatch")].map(row => JSON.stringify(row)).join("\n") + "\n")
+  dispatch("UserPromptSubmit", "native", { prompt: "$aw review" })
+  assert.equal(dispatch("Stop", "native", { transcript_path: path, usage: { total_tokens: 0 } }).run.actors.main.tokens, 0)
 })
 
 test("Copilot detects delegation fallbacks and partial child usage stays unknown", (t) => {
@@ -270,6 +316,22 @@ test("Codex hook CLI returns exact turn contexts and the resolver never guesses 
       assert.match(conflict.stderr, /CONFLICTING_RUN_CONTEXT/)
     }
     assert.notEqual(tokens.get("turn-a"), tokens.get("turn-b"))
+    const payload = join(stateDir, "attestation.json")
+    writeFileSync(payload, JSON.stringify({ verify_id: "fixture-check", semantic_success: true }))
+    const attest = (turn, extra = []) => spawnSync(process.execPath, [new URL("../../scripts/usage.mjs", import.meta.url).pathname,
+      "attest", "--file", payload, "--run-context", tokens.get(turn), ...extra],
+      { env: { ...env, AW_PLAYBOOK_PATH: playbookPath }, encoding: "utf8" })
+    const ids = new Map()
+    for (const turn of ["turn-b", "turn-a"]) {
+      const expected = JSON.parse(select(turn, tokens.get(turn)).stdout).run_id
+      const result = attest(turn)
+      assert.equal(result.status, 0, result.stderr)
+      assert.equal(JSON.parse(result.stdout).run_id, expected)
+      ids.set(turn, expected)
+    }
+    assert.notEqual(ids.get("turn-a"), ids.get("turn-b"))
+    assert.equal(attest("turn-a", ["--run-id", ids.get("turn-b")]).status, 1)
+
     const turnA = handleHook("codex", { hook_event_name: "UserPromptSubmit", session_id: "same-session", turn_id: "turn-a", prompt: "$aw fixture" }, { stateDir, playbookPath })
     assert.deepEqual(codexHookOutput({ hook_event_name: "UserPromptSubmit", session_id: "same-session", turn_id: "turn-b" }, turnA, stateDir), {})
     invoke({ hook_event_name: "SubagentStart", session_id: "same-session", turn_id: "turn-a", agent_type: "aw-worker", model: "fixture-model" })

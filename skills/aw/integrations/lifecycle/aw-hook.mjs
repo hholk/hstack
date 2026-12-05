@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { codexTurnUsage } from "./codex-turn-usage.mjs"
 import { createHash } from "node:crypto"
 import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, unlinkSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
@@ -24,7 +25,7 @@ const timestamp = (event) => {
 const promptOf = (event) => event.prompt || event.initial_prompt || event.initialPrompt || ""
 const isAwPrompt = (event) => {
   const prompt = promptOf(event)
-  return typeof prompt === "string" && /^\s*(?:\$|\/)aw(?:\s|$)/i.test(prompt)
+  return typeof prompt === "string" && /(?:^\s*[$/]aw(?:\s|$)|\s\$aw\s*$)/i.test(prompt)
 }
 const safeSession = (host, id) => createHash("sha256").update(`${host}\0${id}`).digest("hex")
 const safeSignature = (event) => createHash("sha256")
@@ -197,7 +198,11 @@ export const handleHook = (host, event, options = {}) => {
     return { run: null, run_id: activation.run_id }
   }
   if (["SubagentStart", "subagentStart", "SubagentStop", "subagentStop"].includes(name)) {
-    appendEvent(path, childEvent(event, atMs, name.toLowerCase().endsWith("stop") ? "stop" : "start"))
+    const child = childEvent(event, atMs, name.toLowerCase().endsWith("stop") ? "stop" : "start")
+    if (!child.usage && child.child_phase === "stop" && host === "codex") {
+      child.usage = codexTurnUsage(event.agent_transcript_path, event.agent_id, turnID, true)
+    }
+    appendEvent(path, child)
     return { run: null, run_id: activation.run_id }
   }
   if (name === "ErrorOccurred" || name === "errorOccurred") {
@@ -257,7 +262,8 @@ export const handleHook = (host, event, options = {}) => {
       duplicate_context_tokens: null,
     },
     actors: {
-      main: actor({ used: true, requested: mainModel, resolved: mainModel, tokens: nativeUsage(event)?.total ?? null }),
+      main: actor({ used: true, requested: mainModel, resolved: mainModel, tokens: (nativeUsage(event) ??
+        (host === "codex" && name === "Stop" ? codexTurnUsage(event.transcript_path, id, turnID) : null))?.total ?? null }),
       worker: actor({ used: workers.length > 0, requested: selected?.requested_worker_model || null, resolved: workerModel, tokens: childTokens(workers) }),
       teacher: actor({ used: teachers.length > 0, requested: teacherModel, resolved: teacherModel, tokens: childTokens(teachers) }),
     },
@@ -306,7 +312,7 @@ export const codexHookOutput = (event, result, stateDir) => {
       playbookVersion: result.playbook_version, ...(stateDir ? { stateDir } : {}) })
     if (context.run_id !== result.run_id || context.scope_ref !== safeSession("codex", `${sessionID(event)}\0${event.turn_id}`)) return {}
     return { hookSpecificOutput: { hookEventName: "UserPromptSubmit",
-      additionalContext: `AW run selection context for this turn: --run-context ${result.run_context_token}. Pass this option to the AW profile resolver for the current frozen task. It supplies the exact run ID; it grants no permissions or model proof. Do not reuse it in another turn or after completion.` } }
+      additionalContext: `AW run selection context for this turn: --run-context ${result.run_context_token}. Use it for profile resolution. Pass the returned run_id at mission init, or use this context to attest this turn directly.` } }
   } catch { return {} }
 }
 

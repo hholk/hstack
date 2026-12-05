@@ -85,16 +85,17 @@ and include its screenshot checkpoints in SUCCESS and any worker brief.
    assesses the integrated result and original requirements. Unknown remains
    unknown. If the user forbids tests or checks, honor that instruction, report
    skipped verification and leave acceptance unverified; do not manufacture PASS.
-7. Close runs with `usage.mjs attest`. Use the `mission-state-cli.mjs` accept
-   attestation payload when available. Record main repair, failed attempts and teacher work through
+7. Close runs with `usage.mjs attest` under the observed run ID. Use the
+   `mission-state-cli.mjs` accept payload when available. Record the count and
+   known cause of main repair, failed attempts and teacher work through
    [run context](references/run-context.md) and [telemetry](references/telemetry.md).
    Missing usage or acceptance evidence stays unknown.
 
 ## Improve from operation
 
 At completion with new evidence, use [operating learning](references/operating-learning.md)
-and inspect `skill_hints` and `active_trial` with `usage.mjs operating` and
-`usage.mjs doctor`. Main can make one bounded reversible local adaptation
+and start with `usage.mjs operating --summary` for outcome reasons, skill hints
+and the active trial. Use `usage.mjs doctor` for store or coverage questions. Main can make one bounded reversible local adaptation
 from real outcomes. Retain trial and rollback evidence. Preserve user requirements,
 acceptance, permissions, provider authorization and frozen safety boundaries.
 Use [`$aw research`](references/autoresearch.md) for opt-in controlled comparison.

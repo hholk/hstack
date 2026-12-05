@@ -25,6 +25,16 @@ Unavailable native values are `null`; never substitute character estimates in
 token comparisons. Do not store raw prompts, transcripts, diffs, tool arguments,
 full outputs, secrets, emails, absolute home paths, or unhashed session IDs.
 
+The Codex Stop adapter prefers usage supplied by the hook. When it is absent,
+it reads at most the last 64 KiB of the native session file named by the hook.
+It requires a final assistant response followed by a matching native
+`token_usage_record` for the thread and turn. AW retains just the numeric
+turn counts. A child receipt also requires the child identity, matching turn
+or root turn, and an unambiguous single-turn total. Missing or rotated files,
+unfinished responses and receipts outside the window leave usage unknown.
+OpenCode counts observed assistant messages by ID even when model metadata
+is missing. An unmeasured participating child leaves its group total unknown.
+
 An anomalous run may keep at most ten excerpts total, two per waste event and
 500 characters each after redaction. Events identify only kind, actor, phase,
 signature, measured/estimated waste, and bounded excerpts. Supported kinds are
@@ -58,6 +68,13 @@ node scripts/usage.mjs attest --run-id "$AW_RUN_ID" \
   --scope-covered <n> --scope-total <N> --review-pass true \
   --forbidden-changes 0 --accepted-worker-actions <n> --parent-rework <n>
 ```
+
+When main repairs work, record its count with `parent_rework` and its primary
+observed cause with `rework_reason` in the same attestation. The CLI accepts
+`--rework-reason` and the existing diagnosis categories `scope`, `criteria`,
+`topology`, `environment`, `implementation`, `validation` and `evidence`.
+Omit the reason when the cause is unknown. The operating report counts distinct
+runs for each observed cause.
 
 ## Diagnosis and comparison
 
