@@ -68,3 +68,9 @@ Upstream URLs, current commit IDs, and license notices are in
 
 Verify the synced AW skill's routes, contracts, static benchmark, skill names and
 its relative links with `python3 scripts/verify-aw.py`.
+
+## Codex Router on the Mac mini
+
+The [Venice Responses setup and verification](curation/codex-router-venice-responses.md)
+records the MacBook catalog baseline, the Mac mini repair, and the commands for
+reinstalling the AW DeepSeek route at `high` effort.
