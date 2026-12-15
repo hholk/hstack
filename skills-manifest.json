@@ -177,6 +177,11 @@
       "tier": "experimental"
     },
     {
+      "name": "perfect-docs",
+      "path": "skills/in-progress/perfect-docs",
+      "tier": "experimental"
+    },
+    {
       "name": "setup-ts-deep-modules",
       "path": "skills/in-progress/setup-ts-deep-modules",
       "tier": "experimental"
@@ -257,13 +262,13 @@
       "tier": "core"
     },
     {
-      "name": "setup-pre-commit",
-      "path": "skills/misc/setup-pre-commit",
+      "name": "no-comments",
+      "path": "skills/no-comments",
       "tier": "core"
     },
     {
-      "name": "no-comments",
-      "path": "skills/no-comments",
+      "name": "no-prose",
+      "path": "skills/no-prose",
       "tier": "core"
     },
     {
