@@ -5,7 +5,7 @@ import { buildCellID } from "./evidence.mjs"
 import { resolveSelection } from "./resolve-profile.mjs"
 import { normalizeTaskClass, TASK_CLASSES } from "./run-identity.mjs"
 
-test("selects the native OpenCode Terra low worker components", () => {
+test("selects the native OpenCode DeepSeek 1214 worker components", () => {
   const value = resolveSelection({
     host: "opencode",
     role: "worker",
@@ -14,13 +14,13 @@ test("selects the native OpenCode Terra low worker components", () => {
     complexity: "small",
   })
 
-  assert.equal(value.model, "openai/gpt-6.1-terra")
-  assert.equal(value.profile_id, "opencode-gpt61-terra-worker-v1")
+  assert.equal(value.model, "venice/deepseek-v4-1-flash-1214")
+  assert.equal(value.profile_id, "opencode-deepseek-1214-worker-v1")
   assert.equal(value.prompt_profile_id, "model-bound-v1")
   assert.deepEqual(value.components, [
     "prompts/core/worker.md",
     "contracts/worker.md",
-    "prompts/models/gpt-6.1-terra.md",
+    "prompts/models/deepseek-1214.md",
     "workflows/fix.md",
     "playbooks/recipes/bounded-v4.md",
   ])
@@ -40,57 +40,61 @@ test("removed OpenCode family profiles are unknown", () => {
   assert.throws(() => resolveSelection({ host: "opencode", role: "worker", model: "venice/z-ai-glm-5-3-flash", route: "fix" }), /unknown worker profile/)
   for (const route of ["diagnose", "fix"]) {
     const value = resolveSelection({ host: "opencode", role: "worker", route })
-    assert.equal(value.profile_id, "opencode-gpt61-terra-worker-v1")
-    assert.equal(value.native_agent, route === "fix" ? "aw-worker" : "aw-reviewer")
-    assert.equal(value.model_provider, "openai")
-    assert.ok(value.components.includes("prompts/models/gpt-6.1-terra.md"))
+    assert.equal(value.profile_id, "opencode-deepseek-1214-worker-v1")
+    assert.equal(value.native_agent, route === "fix" ? "aw-deepseek-worker" : "aw-deepseek-reviewer")
+    assert.equal(value.model_provider, "venice")
+    assert.ok(value.components.includes("prompts/models/deepseek-1214.md"))
   }
 })
 
-test("binds Astra as default teacher and Opus 5.5 as explicit override on each host", () => {
-  for (const [host, model, provider] of [
-    ["codex", "gpt-6.2-astra", "openai"],
-    ["opencode", "openai/gpt-6.2-astra", "openai"],
-  ]) {
-    const value = resolveSelection({ host, role: "teacher", route: "teacher" })
-    assert.equal(value.model, model)
-    assert.equal(value.model_provider, provider)
-    assert.equal(value.native_agent, "aw-teacher")
-    assert.equal(value.profile_id, "astra-teacher-v1")
-    assert.equal(value.prompt_profile_id, "model-bound-v1")
-    assert.equal(value.components.length, 3)
+test("Astra 6.3 uses one decision profile and a distinct Venice role after an availability failure", () => {
+  for (const [host, providerHost] of [["codex"], ["opencode"], ["t3", "codex"], ["t3", "opencode"]]) {
+    const input = { host, providerHost, role: "teacher", route: "teacher" }
+    const codex = (providerHost || host) === "codex"
+    const primary = resolveSelection(input)
+    assert.equal(primary.model, codex ? "gpt-6.3-astra" : "openai/gpt-6.3-astra")
+    assert.equal(primary.native_agent, "aw-teacher")
+    assert.equal(primary.model_provider, "openai")
+    assert.equal(primary.profile_id, "astra-63-teacher-v1")
+    assert.equal(primary.components.length, 3)
+    const model = codex ? "venice-responses/openai-gpt-63-astra" : "venice/openai-gpt-63-astra"
+    assert.equal(primary.fallback.model, model)
+    assert.ok(primary.fallback.reasons.includes("primary-http-429"))
+    for (const primaryFailure of primary.fallback.reasons) {
+      const next = resolveSelection({ ...input, primaryFailure })
+      assert.equal(next.model, model)
+      assert.equal(next.model_provider, codex ? "codex-router" : "venice")
+      assert.equal(next.reasoning_effort, "high")
+      assert.equal(next.native_agent, "aw-venice-teacher")
+      assert.deepEqual(next.components, primary.components)
+      assert.equal(next.primary_model, primary.model)
+      assert.equal(next.fallback_reason, primaryFailure)
+      assert.equal(next.fallback, undefined)
+    }
+    for (const pin of [{ model }, { model: primary.model }, { explicitModelRequest: true }]) {
+      assert.equal(resolveSelection({ ...input, ...pin }).fallback, undefined)
+      assert.throws(() => resolveSelection({ ...input, ...pin, primaryFailure: "provider-outage" }), /fallback blocked/)
+    }
+    for (const primaryFailure of ["primary-http-401", "primary-http-403", "test-failed", "bad-answer"]) {
+      assert.throws(() => resolveSelection({ ...input, primaryFailure }), /fallback blocked/)
+    }
+    assert.throws(() => resolveSelection({ ...input, model: "unknown-teacher" }), /unsupported teacher model/)
   }
-  for (const [host, model, provider] of [
-    ["codex", "venice-responses/claude-opus-5-5", "codex-router"],
-    ["opencode", "venice/claude-opus-5-5", "venice"],
-  ]) {
-    const value = resolveSelection({ host, role: "teacher", route: "teacher", model, explicitModelRequest: true })
-    assert.equal(value.model, model)
-    assert.equal(value.model_provider, provider)
-    assert.equal(value.native_agent, "aw-teacher")
-    assert.equal(value.profile_id, "opus-teacher-v1")
-    assert.equal(value.prompt_profile_id, "model-bound-v1")
-    assert.equal(value.components.length, 3)
-  }
-  assert.throws(() => resolveSelection({
-    host: "codex", role: "teacher", route: "teacher", model: "unknown-teacher",
-    explicitModelRequest: true,
-  }), /unsupported teacher model/)
 })
 
 test("uses each host registry binding with actionable bounded budgets", () => {
   const defaults = {
-    codex: "gpt-6.1-terra",
-    opencode: "openai/gpt-6.1-terra",
+    codex: "venice-responses/deepseek-v4-1-flash-1214",
+    opencode: "venice/deepseek-v4-1-flash-1214",
   }
   for (const [host, model] of Object.entries(defaults)) {
     for (const route of ["explore", "diagnose", "fix", "implement", "review"]) {
       const value = resolveSelection({ host, role: "worker", route })
       assert.equal(value.model, model)
-      assert.equal(value.model_provider, model.includes("/") ? model.split("/")[0] : "openai")
+      assert.equal(value.model_provider, host === "codex" ? "codex-router" : "venice")
       assert.equal(
         value.native_agent,
-        ["fix", "implement"].includes(route) ? "aw-worker" : "aw-reviewer",
+        ["fix", "implement"].includes(route) ? "aw-deepseek-worker" : "aw-deepseek-reviewer",
       )
       assert.deepEqual(value.budget, { context_tokens: 3200, worker_steps: 125, failed_hypotheses: 2 })
       assert.equal(new Set(value.components).size, value.components.length)
@@ -101,19 +105,19 @@ test("uses each host registry binding with actionable bounded budgets", () => {
   }
 })
 
-test("pins computer-use work to the configured host model", () => {
-  const models = { codex: "gpt-6.1-terra", opencode: "venice/deepseek-v4-1-flash-1017" }
+test("computer-use uses the ordinary worker default", () => {
+  const models = { codex: "venice-responses/deepseek-v4-1-flash-1214", opencode: "venice/deepseek-v4-1-flash-1214" }
   for (const [host, model] of Object.entries(models)) {
     const value = resolveSelection({ host, role: "worker", route: "computer-use" })
     assert.equal(value.model, model)
-    assert.equal(value.native_agent, host === "opencode" ? "aw-deepseek-worker" : "aw-worker")
+    assert.equal(value.native_agent, "aw-deepseek-worker")
     assert.ok(value.components.includes("workflows/computer-use.md"))
     assert.throws(() => resolveSelection({
       host,
       role: "worker",
       route: "computer-use",
       model: "venice/z-ai-glm-5-3-flash",
-    }), /requires worker model:/)
+    }), /unknown worker profile/)
   }
 })
 
@@ -129,12 +133,11 @@ test("applies one registered prompt experiment to the resolved native profile", 
         core: "prompts/core/worker.md",
         contract: "contracts/worker.md",
         model_delta: "prompts/models/mimo-v2.6-flash.md",
-        binding: { model_provider: "venice", write_agent: "aw-worker", read_agent: "aw-reviewer" },
+        binding: { model_provider: "venice", write_agent: "aw-deepseek-worker", read_agent: "aw-deepseek-reviewer" },
       },
     },
     teacher_profiles: {},
-    teacher_default: "opus-5.5",
-    teacher_explicit_overrides: [],
+    teacher_default: "gpt-6.3-astra",
     prompt_profiles: {
       "model-bound-v1": { overlays: {} },
       "mimo-tight-v1": {
@@ -193,7 +196,7 @@ test("T3 selects an explicit Codex or OpenCode provider delegate without claimin
   for (const providerHost of ["codex", "opencode"]) {
     const value = resolveSelection({ host: "t3", providerHost, role: "worker", route: "fix" })
     assert.equal(value.host, "t3")
-    assert.equal(value.native_agent, "aw-worker")
+    assert.equal(value.native_agent, "aw-deepseek-worker")
     assert.equal(value.effective_policy.capabilities.profile_host, providerHost)
     assert.equal(value.effective_policy.capabilities.dispatch, "provider-delegate")
     assert.equal(value.effective_policy.capabilities.teacher_text_snapshot, false)
@@ -231,15 +234,35 @@ test("configured worker and teacher bindings are explicitly unverified on every 
   }
 })
 
-test("Terra medium binds all native and T3 code routes without a fallback", () => {
+test("all native and T3 worker routes select 1214, then Terra only on confirmed unavailability", () => {
   for (const [host, providerHost] of [["codex", "codex"], ["opencode", "opencode"], ["t3", "codex"], ["t3", "opencode"]]) {
-    for (const route of ["explore", "diagnose", "fix", "implement", "review"]) {
-      const selected = resolveSelection({ host, providerHost, role: "worker", route })
-      assert.equal(selected.model, providerHost === "codex" ? "gpt-6.1-terra" : "openai/gpt-6.1-terra")
-      assert.equal(selected.reasoning_effort, "medium")
-      assert.equal(selected.model_provider, "openai")
-      assert.equal(selected.native_agent, ["fix", "implement"].includes(route) ? "aw-worker" : "aw-reviewer")
-      assert.equal(Object.hasOwn(selected, "fallback_reason"), false)
+    const codex = providerHost === "codex"
+    for (const route of ["explore", "diagnose", "fix", "implement", "review", "computer-use"]) {
+      const input = { host, providerHost, role: "worker", route }
+      const selected = resolveSelection(input)
+      const role = ["fix", "implement", "computer-use"].includes(route) ? "worker" : "reviewer"
+      assert.equal(selected.model, codex ? "venice-responses/deepseek-v4-1-flash-1214" : "venice/deepseek-v4-1-flash-1214")
+      assert.equal(selected.model_provider, codex ? "codex-router" : "venice")
+      assert.equal(selected.native_agent, "aw-deepseek-" + role)
+      assert.equal(selected.reasoning_effort, undefined)
+      assert.equal(selected.fallback.model, codex ? "gpt-6.1-terra" : "openai/gpt-6.1-terra")
+      assert.ok(selected.fallback.reasons.includes("primary-spend-limit"))
+      assert.ok(selected.fallback.reasons.includes("primary-http-429"))
+      for (const primaryFailure of selected.fallback.reasons) {
+        const substitute = resolveSelection({ ...input, primaryFailure })
+        assert.equal(substitute.model, selected.fallback.model)
+        assert.equal(substitute.model_provider, "openai")
+        assert.equal(substitute.reasoning_effort, "medium")
+        assert.equal(substitute.native_agent, "aw-" + role)
+        assert.equal(substitute.primary_model, selected.model)
+        assert.equal(substitute.fallback_reason, primaryFailure)
+        assert.equal(substitute.fallback, undefined)
+        assert.deepEqual(substitute.budget, selected.budget)
+      }
+      for (const pin of [{ model: selected.model }, { model: selected.fallback.model }, { explicitModelRequest: true }]) {
+        assert.equal(resolveSelection({ ...input, ...pin }).fallback, undefined)
+        assert.throws(() => resolveSelection({ ...input, ...pin, primaryFailure: "provider-outage" }), /fallback blocked/)
+      }
     }
   }
 })
@@ -249,8 +272,8 @@ test("removed Luna selections and automatic model substitutions are rejected", (
     for (const model of ["gpt-6-luna", "venice/openai-gpt-6-luna"]) {
       assert.throws(() => resolveSelection({ host, role: "worker", route: "fix", model }), /unknown worker profile/)
     }
-    for (const primaryFailure of ["LUNA_ROUTE_UNAVAILABLE", "DEEPSEEK_SPEND_LIMIT", "AUTH_DENIED", "UNKNOWN"]) {
-      assert.throws(() => resolveSelection({ host, role: "worker", route: "fix", primaryFailure }), /no fallback policy/)
+    for (const primaryFailure of ["primary-http-401", "primary-http-403", "test-failed", "UNKNOWN"]) {
+      assert.throws(() => resolveSelection({ host, role: "worker", route: "fix", primaryFailure }), /fallback blocked/)
     }
   }
 })
@@ -289,7 +312,7 @@ test("eligible inspection stays unsupported on both native teacher hosts and T3 
 test("programmatic resolver rejects unproved actor metadata instead of converting intent to proof", () => {
   const input = { host: "opencode", role: "worker", route: "fix" }
   const actor = (model) => ({ used: true, requested_model: model, resolved_model: model, model_source: "native" })
-  const actors = { main: actor("venice/deepseek-v4-1-flash-1017"), worker: actor("openai/gpt-6.1-terra"), teacher: { used: false } }
+  const actors = { main: actor("venice/deepseek-v4-1-flash-1017"), worker: actor("venice/deepseek-v4-1-flash-1214"), teacher: { used: false } }
   assert.equal(resolveSelection({ ...input, actors }).model, actors.worker.resolved_model)
   for (const model_source of [undefined, "unknown"]) {
     assert.throws(() => resolveSelection({ ...input, actors: { ...actors, worker: { ...actors.worker, model_source } } }), /native or provider model_source/)
@@ -311,13 +334,13 @@ test("registry selections ignore inherited defaults, routes, profiles and overla
   assert.throws(() => resolveSelection(input, { registry }), /unknown prompt profile/)
   registry = fresh()
   registry.worker_route_models = Object.create({ fix: { codex: "not-registered" } })
-  assert.equal(resolveSelection(input, { registry }).model, "gpt-6.1-terra")
+  assert.equal(resolveSelection(input, { registry }).model, "venice-responses/deepseek-v4-1-flash-1214")
   registry = fresh()
   registry.worker_route_models.fix = Object.create({ codex: "not-registered" })
-  assert.equal(resolveSelection(input, { registry }).model, "gpt-6.1-terra")
+  assert.equal(resolveSelection(input, { registry }).model, "venice-responses/deepseek-v4-1-flash-1214")
   registry = fresh()
-  registry.prompt_profiles["model-bound-v1"].overlays = Object.create({ "codex-gpt61-terra-worker-v1": "not-a-component" })
-  assert.equal(resolveSelection(input, { registry }).model, "gpt-6.1-terra")
+  registry.prompt_profiles["model-bound-v1"].overlays = Object.create({ "codex-deepseek-1214-worker-v1": "not-a-component" })
+  assert.equal(resolveSelection(input, { registry }).model, "venice-responses/deepseek-v4-1-flash-1214")
   registry = fresh()
   registry.teacher_bindings = Object.create(registry.teacher_bindings)
   assert.throws(() => resolveSelection({ host: "codex", role: "teacher", route: "teacher" }, { registry }), /unsupported teacher host/)
@@ -356,10 +379,9 @@ test("recommends skills deterministically from route, class and explicit signals
   const input = { host: "opencode", role: "worker", route: "review", taskClass: "frontend" }
   const signals = ["retry", "typescript", "pr", "repeat-error", "repeat-hypothesis", "ui", "typescript", "other"]
   const selected = resolveSelection({ ...input, signals })
-  assert.deepEqual(selected.recommended_hstack_skills.map(({ name }) => name), [
-    "h-code-review", "design-taste-frontend", "typescript-best-practices", "pr", "correct",
-    "principle-make-operations-idempotent", "principle-attack-the-premise",
-  ])
+  assert.ok(selected.recommended_hstack_skills.length <= 2)
   assert.deepEqual(selected.recommended_hstack_skills, resolveSelection({ ...input, signals: [...signals].reverse() }).recommended_hstack_skills)
   assert.deepEqual(selected.components, resolveSelection(input).components)
+  const teacher = resolveSelection({ ...input, role: "teacher", route: "teacher", signals })
+  assert.deepEqual(teacher.recommended_hstack_skills, [])
 })

@@ -30,7 +30,7 @@ const assertFields = (policy, playbook) => {
   for (const field of ["recipe_id", "prompt_profile_id"]) {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(policy[field] || "")) throw new Error(`${field} must be a lowercase immutable ID`)
   }
-  if ((playbook.schema_version >= 5 || /-v[567](?:-|$)/.test(playbook.version || "")) && policy.teacher_after_failed_hypotheses !== 2) {
+  if ((playbook.schema_version >= 5 || /-v[5678](?:-|$)/.test(playbook.version || "")) && policy.teacher_after_failed_hypotheses !== 2) {
     throw new Error("teacher handback threshold is fixed at two attempts")
   }
 }
@@ -80,7 +80,7 @@ export const validateActorProvenance = (actors) => {
   const roles = ["main", "worker", "teacher"]
   if (!actors || typeof actors !== "object" || Array.isArray(actors) ||
       Object.keys(actors).some((key) => !roles.includes(key))) throw new Error("actors must contain only main, worker and teacher metadata")
-  const fields = new Set(["used", "requested_model", "resolved_model", "fallback_reason", "model_source", "tokens", "token_source"])
+  const fields = new Set(["used", "requested_model", "resolved_model", "fallback_reason", "model_source", "tokens", "token_source", "cached_input_tokens", "output_tokens"])
   const modelID = (value) => typeof value === "string" && /^[a-zA-Z0-9][a-zA-Z0-9_./:-]{0,199}$/.test(value)
   const explicitFallback = (value) => typeof value === "string" &&
     /^(?:primary-(?:http-[1-5]\d\d|[a-z0-9]+-[a-z0-9-]+)|provider-[a-z0-9][a-z0-9_-]{2,47}|runtime-[a-z0-9]+-[a-z0-9-]+)$/.test(value) &&
@@ -102,6 +102,9 @@ export const validateActorProvenance = (actors) => {
         (actor.model_source != null && actor.model_source !== "unknown")) {
       throw new Error(`actors.${role} cannot claim execution metadata when unused`)
     }
+    const parts = [actor.cached_input_tokens, actor.output_tokens].filter((value) => value != null)
+    if (parts.length && (actor.tokens == null || parts.some((value) => !Number.isSafeInteger(value) || value < 0) ||
+        parts.reduce((sum, value) => sum + value, 0) > actor.tokens)) throw new Error(`actors.${role} invalid token breakdown`)
     if (actor.tokens != null && (!Number.isFinite(actor.tokens) || actor.tokens < 0 || !["native", "provider"].includes(actor.token_source))) {
       throw new Error(`actors.${role} tokens require observed native or provider usage`)
     }

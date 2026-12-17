@@ -9,6 +9,9 @@ import { readSelectionReceipt } from "../../scripts/selection-receipt.mjs"
 import { closeRunContext, createRunContext } from "../../scripts/run-context.mjs"
 
 const stateDir = process.env.AW_STATE_DIR || join(homedir(), ".local", "state", "aw")
+const profiles = JSON.parse(readFileSync(new URL("../../prompts/profiles.json", import.meta.url), "utf8"))
+const teacherModelsByAgent = new Map([profiles.teacher_bindings.opencode, profiles.teacher_fallback_bindings.opencode]
+  .map(({ native_agent, model }) => [native_agent, model]))
 const sessions = new Map()
 const parentBySession = new Map()
 const actionTools = new Set(["bash", "shell", "edit", "write", "apply_patch", "create"])
@@ -92,30 +95,35 @@ const sumCounts = (...parts) => {
   return validCount(total) ? total : null
 }
 const sessionActor = (sessionID, rootID) => sessionID === rootID
-  ? "main" : get(sessionID).agent === "aw-teacher" ? "teacher" : "worker"
-const actorTokens = (sessionIDs) => {
+  ? "main" : teacherModelsByAgent.has(get(sessionID).agent) ? "teacher" : "worker"
+const actorTokens = (sessionIDs, field = "tokens") => {
   if (!sessionIDs.length) return null
   let sum = 0
   for (const id of sessionIDs) {
     const messages = get(id).messages
     if (!messages.size) return null
     for (const message of messages.values()) {
-      if (message.tokens === null) return null
-      sum += message.tokens
+      if (!validCount(message[field])) return null
+      sum += message[field]
     }
   }
   return validCount(sum) ? sum : null
 }
 const resolvedModels = (sessionIDs) => [...new Set(sessionIDs.flatMap((sessionID) => [...get(sessionID).messages.values()].map((message) => message.model).filter(Boolean)))]
-const actor = (tokens, resolvedModel, requestedModel = resolvedModel, used = Boolean(resolvedModel || Number.isFinite(tokens)), fallbackReason = null) => ({
-  used,
-  requested_model: requestedModel || null,
-  resolved_model: resolvedModel || null,
-  fallback_reason: requestedModel && resolvedModel && requestedModel !== resolvedModel ? fallbackReason || "unapproved-runtime-mismatch" : null,
-  model_source: resolvedModel ? "native" : "unknown",
-  token_source: Number.isFinite(tokens) ? "native" : "unknown",
-  tokens: Number.isFinite(tokens) ? tokens : null,
-})
+const actor = (ids, resolvedModel, requestedModel, used, fallbackReason = null) => {
+  const tokens = actorTokens(ids)
+  return {
+    used,
+    requested_model: requestedModel || null,
+    resolved_model: resolvedModel || null,
+    fallback_reason: requestedModel && resolvedModel && requestedModel !== resolvedModel ? fallbackReason || "unapproved-runtime-mismatch" : null,
+    model_source: resolvedModel ? "native" : "unknown",
+    token_source: Number.isFinite(tokens) ? "native" : "unknown",
+    tokens,
+    cached_input_tokens: tokens === null ? null : actorTokens(ids, "cached"),
+    output_tokens: tokens === null ? null : actorTokens(ids, "output"),
+  }
+}
 const classifyError = (event) => {
   const error = event.properties?.error || event.properties || {}
   const status = error.statusCode || error.status || error.httpStatus
@@ -157,13 +165,14 @@ export const AwUsagePlugin = async () => ({
     const component = input.tool === "read" ? componentFromPath(args.filePath) : null
     if (component) active.loadedFiles.add(component)
     const dispatch = input.tool === "task" || input.tool === "subagent"
-    const teacherCall = dispatch && args.subagent_type === "aw-teacher"
+    const teacherCall = dispatch && teacherModelsByAgent.has(args.subagent_type)
     if (dispatch && !teacherCall) active.workerCalls += 1
     if (sessionActor(sessionID, rootID) === "teacher") {
       active.errors += 1
       active.primaryFailure ||= "teacher-tool-use"
     }
     if (teacherCall) {
+      active.requestedTeacher ||= teacherModelsByAgent.get(args.subagent_type)
       active.teacherTurns += 1
       active.teacher.push({
         turn: active.teacherTurns,
@@ -229,7 +238,8 @@ export const AwUsagePlugin = async () => ({
       const input = sumCounts(usage?.input, usage?.cache?.read ?? 0, usage?.cache?.write ?? 0)
       const output = sumCounts(usage?.output, usage?.reasoning ?? 0)
       const tokens = usage ? (validCount(usage.total) ? usage.total : sumCounts(input, output)) : prior?.tokens ?? null
-      messageState.messages.set(info.id, { tokens, model })
+      const cached = usage ? usage.cache?.read : prior?.cached
+      messageState.messages.set(info.id, { tokens, model, cached, output: usage ? output : prior?.output })
       if (!prior || prior.tokens !== tokens || prior.model !== model) {
         const active = get(rootID).active
         active.timeline.push({
@@ -257,7 +267,10 @@ export const AwUsagePlugin = async () => ({
     const state = get(rootID)
     if (event.type === "session.error") {
       state.active.errors += 1
-      state.active.primaryFailure ||= classifyError(event)
+      if (sessionActor(sessionID, rootID) === "teacher") {
+        const reason = classifyError(event).replace(/^provider-http-/, "primary-http-")
+        if (profiles.availability_failures.includes(reason)) state.active.teacherFailure ||= reason
+      } else state.active.primaryFailure ||= classifyError(event)
     }
     if (event.type !== "session.idle" || sessionID !== rootID) return
     const active = state.active
@@ -269,10 +282,7 @@ export const AwUsagePlugin = async () => ({
     const teacherModels = resolvedModels(teacherIDs)
     const mainModel = mainModels.length === 1 ? mainModels[0] : mainModels.length > 1 ? `mixed:${mainModels.join(",")}` : null
     const workerModel = workerModels.length === 1 ? workerModels[0] : workerModels.length > 1 ? `mixed:${workerModels.join(",")}` : null
-    const mainTokens = actorTokens([rootID])
-    const workerTokens = actorTokens(workerIDs)
     const teacherModel = teacherModels.length === 1 ? teacherModels[0] : teacherModels.length > 1 ? `mixed:${teacherModels.join(",")}` : null
-    const teacherTokens = actorTokens(teacherIDs)
     const policy = readSelectionReceipt({ runID: active.runID, profileHost: "opencode", playbookVersion: active.playbookVersion, startedAt: active.startedAt, stateDir })
     const selected = policy.receipt
     closeRunContext({ token: active.contextToken, stateDir })
@@ -298,9 +308,11 @@ export const AwUsagePlugin = async () => ({
         duplicate_context_tokens: null,
       },
       actors: {
-        main: actor(mainTokens, mainModel, mainModel, true),
-        worker: actor(workerTokens, workerModel, selected?.requested_worker_model || null, active.workerCalls > 0 || workerIDs.length > 0, active.primaryFailure),
-        teacher: actor(teacherTokens, teacherModel, "venice/claude-opus-5-5", active.teacherTurns > 0 || teacherIDs.length > 0),
+        main: actor([rootID], mainModel, mainModel, true),
+        worker: actor(workerIDs, workerModel, selected?.requested_worker_model || null, active.workerCalls > 0 || workerIDs.length > 0,
+          selected?.fallback_model && selected.fallback_model === workerModel ? selected.fallback_reason : active.primaryFailure),
+        teacher: actor(teacherIDs, teacherModel, active.requestedTeacher || null, active.teacherTurns > 0 || teacherIDs.length > 0,
+          teacherModel === profiles.teacher_fallback_bindings.opencode.model ? active.teacherFailure : null),
       },
       quality: {
         policy_provenance_complete: policy.complete,

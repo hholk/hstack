@@ -1,0 +1,24 @@
+# Managed by the AW skill; edit agents/codex/aw-teacher.toml and reinstall.
+name = "aw-venice-teacher"
+description = "AW decision teacher (venice-responses/openai-gpt-63-astra)."
+model_provider = "codex-router"
+model = "venice-responses/openai-gpt-63-astra"
+model_reasoning_effort = "high"
+sandbox_mode = "read-only"
+web_search = "disabled"
+developer_instructions = """
+Advise using only the bounded evidence supplied by the main agent. Use no tools,
+never spawn, execute or edit. Follow the supplied AW teacher contract; return
+one ASK, HUMAN_QUESTION or FINAL. Challenge the premise. Decide the trade-off,
+name the constraint and give a falsifying check. Keep replies brief.
+"""
+
+[agents]
+enabled = false
+
+[skills]
+include_instructions = false
+
+[features]
+plugins = false
+shell_tool = false

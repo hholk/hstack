@@ -147,11 +147,11 @@ test("teacher terminal decisions close the optional inspection session before ha
   for (const [state, reply, expected] of [
     [{}, { type: "FINAL" }, "FINAL"],
     [{}, { type: "HUMAN_QUESTION" }, "HUMAN_REQUIRED"],
-    [{ asks: 5 }, { type: "ASK" }, "TEACHER_EXHAUSTED"],
+    [{ asks: 2, action: "FORCE_FINAL" }, { type: "ASK" }, "TEACHER_EXHAUSTED"],
     [{ asks: 1, informationGain: false }, { type: "ASK" }, null],
   ]) {
     const f = setup(); const session = f.open()
-    const result = acceptTeacherReply(state, reply, { maxAsks: 5, maxTurnsPerAsk: 7 }, session)
+    const result = acceptTeacherReply(state, reply, { max_asks: 2, max_turns: 4 }, session)
     assert.equal(result.terminal, expected)
     assert.equal(session.handle({ scope: f.scope, operation: "read", path: "src/parser.mjs" }).reason, "INSPECTION_CLOSED")
   }
@@ -193,12 +193,12 @@ test("UTF-8 slices preserve byte budgets and reject continuation-byte offsets", 
 
 test("malformed teacher counters and limits fail closed and revoke inspection", () => {
   for (const [state, limits] of [
-    [{ asks: -1, turns: -100 }, { maxAsks: 5, maxTurnsPerAsk: 7 }],
-    [{ asks: "1" }, { maxAsks: 5, maxTurnsPerAsk: 7 }],
-    [{ turns: NaN }, { maxAsks: 5, maxTurnsPerAsk: 7 }],
-    [{}, { maxAsks: NaN, maxTurnsPerAsk: 7 }],
-    [{}, { maxAsks: 6, maxTurnsPerAsk: 7 }],
-    [{}, { maxAsks: 5, maxTurnsPerAsk: 8 }],
+    [{ asks: -1, turns: -100 }, { max_asks: 2, max_turns: 4 }],
+    [{ asks: "1" }, { max_asks: 2, max_turns: 4 }],
+    [{ turns: NaN }, { max_asks: 2, max_turns: 4 }],
+    [{}, { max_asks: NaN, max_turns: 4 }],
+    [{}, { max_asks: 6, max_turns: 4 }],
+    [{}, { max_asks: 2, max_turns: 5 }],
   ]) {
     const f = setup(); const session = f.open()
     assert.equal(acceptTeacherReply(state, { type: "ASK" }, limits, session).reason, "INVALID_TEACHER_STATE_OR_LIMITS")

@@ -31,7 +31,10 @@ Use the full `operating` report for cell and route detail:
   Compare the same task classes within those cohorts and retain accepted, failed
   and unknown outcomes. Cheap-model share describes the complete-usage cohort.
 - `skill_hints` summarizes recorded hint use, first-pass outcomes and rework.
-  Hints capture associations from real work. Causal claims need a controlled
+  The detailed `skill_hints_by_task` adds the canonical task class to each
+  route rollup key. Compare within a matching group. Review repeated failures
+  before changing a hint. Keep unknowns separate and never promote a method
+  automatically from aggregate outcomes. Hints capture associations from real work. Causal claims need a controlled
   comparison that accounts for task selection.
 
 Use `usage.mjs doctor` for excluded records, attestation and token coverage, and

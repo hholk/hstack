@@ -16,7 +16,8 @@ test("reviewed briefs trace request and decisions to concrete acceptance criteri
 
 test("contract review checks coverage and fake-pass counterexamples before work dispatch", () => {
   const { brief, review } = fixture()
-  const worker = { id: "builder", task_id: brief.task_id, objective_revision: brief.objective_revision, independent: true, can_delegate: false, write_paths: ["src/save.mjs"] }
+  const worker = { id: "builder", task_id: brief.task_id, objective_revision: brief.objective_revision, objective: "Verify saved title", verify_command: "node --test", expected: "Title persists",
+  independent: true, can_delegate: false, write_paths: ["src/save.mjs"] }
   const request = { brief, purpose: "work", workers: [worker], integration: { owner: "main", verify_command: "node --test" } }
   assert.equal(assessDispatch(request).reason, "FRESH_CONTRACT_REVIEW_REQUIRED")
   assert.equal(assessDispatch({ ...request, contract_review: review }).allowed, true)
@@ -50,7 +51,8 @@ test("green criteria cannot hide a product gap found from the original request",
 
 test("final review dispatch waits for integration and cannot write product files", () => {
   const { brief, review } = fixture()
-  const worker = { id: "reviewer", task_id: brief.task_id, objective_revision: brief.objective_revision, independent: true, can_delegate: false, write_paths: [] }
+  const worker = { id: "reviewer", task_id: brief.task_id, objective_revision: brief.objective_revision, objective: "Verify saved title", verify_command: "node --test", expected: "Title persists",
+  independent: true, can_delegate: false, write_paths: [] }
   const request = { brief, purpose: "completion_review", contract_review: review, workers: [worker], integration: { owner: "main", verify_command: "node --test" } }
   assert.equal(assessDispatch(request).allowed, true)
   assert.equal(assessDispatch({ ...request, active_workers: [{ ...worker, id: "pending" }] }).reason, "INTEGRATION_MUST_BE_QUIESCENT")

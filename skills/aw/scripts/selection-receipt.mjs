@@ -12,6 +12,8 @@ const identityKeys = ["frontend_host", "provider_host", "profile_host", "playboo
 const taskKeys = ["task_id", "snapshot_id", "check_version"]
 const valid = (receipt) => receipt && receipt.schema_version === 2 && identifier(receipt.run_id) &&
   Number.isSafeInteger(receipt.at_ms) && receipt.at_ms >= 0 && hosts.has(receipt.profile_host) && routes.has(receipt.route) &&
+  (receipt.fallback_reason === undefined && receipt.fallback_model === undefined ||
+    identifier(receipt.fallback_reason) && identifier(receipt.fallback_model) && receipt.fallback_model !== receipt.requested_worker_model) &&
   identityKeys.every((key) => identifier(receipt[key])) && receipt.provider_host === receipt.profile_host &&
   (receipt.frontend_host === receipt.provider_host || receipt.frontend_host === "t3" && ["codex", "opencode"].includes(receipt.provider_host)) &&
   (taskKeys.every((key) => receipt[key] === null) || taskKeys.every((key) => identifier(receipt[key])))
@@ -51,11 +53,12 @@ export const writeSelectionReceipt = ({ runID, selection, stateDir = defaultStat
     playbook_version: selection?.effective_policy?.playbook_version,
     recipe_id: selection?.recipe_id,
     prompt_profile_id: selection?.prompt_profile_id,
-    native_profile_id: selection?.profile_id,
+    native_profile_id: selection?.primary_profile_id ?? selection?.profile_id,
     task_class: selection?.task_class,
     complexity: selection?.complexity,
     route: selection?.route,
-    requested_worker_model: selection?.model,
+    requested_worker_model: selection?.primary_model ?? selection?.model,
+    ...(selection?.primary_model ? { fallback_model: selection.model, fallback_reason: selection.fallback_reason } : {}),
   }
   if (selection?.role !== "worker" || !valid(receipt)) throw new Error("INVALID_SELECTION_RECEIPT")
   const path = receiptPath(stateDir, runID, true)
@@ -99,5 +102,8 @@ export const readSelectionReceipt = ({ runID, profileHost, playbookVersion, star
       receipt.playbook_version !== playbookVersion || receipt.at_ms < startedAt || receipt.at_ms > endedAt)) return unknown("STALE_OR_FOREIGN_SELECTION_RECEIPT")
   const first = receipts[0]
   if (receipts.some((receipt) => [...identityKeys, ...taskKeys].some((key) => receipt[key] !== first[key]))) return unknown("MIXED_SELECTION_RECEIPTS")
-  return { complete: true, reason: null, receipt: first }
+  // Only one primary-to-fallback transition can describe a single selection.
+  const last = receipts.at(-1)
+  if (receipts.slice(0, -1).some((receipt) => receipt.fallback_reason)) return unknown("MIXED_SELECTION_RECEIPTS")
+  return { complete: true, reason: null, receipt: last }
 }

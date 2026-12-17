@@ -22,6 +22,17 @@ unmet criterion and missing check. On budget exhaustion or an environment block,
 return DONE with partial evidence and the exact blocker; never imply success.
 Main integrates and verifies the full outcome before accepting it.
 
+## Repository coverage
+
+For repo work include the snapshot, search scope, queries or check references
+and blind spots in EVIDENCE or KNOWN. For systemic changes map each affected
+producer, consumer and parallel path to a SUCCESS ID. Group equivalent paths
+only when the check covers every member. For each path show the changed
+behavior and proof, or why it is unaffected with a source. Flag unassigned
+paths and missing checks in RISKS. Report remaining legacy matches and their
+disposition after integration. A passing local test cannot establish repo-wide
+coverage. Keep the full evidence with main and send Astra only the decisive facts.
+
 ## Interactive UI work
 
 For UI changes, follow the [screenshot checkpoints](../references/ui-ux.md#screenshot-checkpoints)
@@ -46,16 +57,26 @@ or changing route.
 
 ```text
 TYPE: TEACHER_REQUEST
-STATE: MISSING_DECISIVE | CONFLICTING | EXHAUSTED
-DECISION: <blocked technical decision>
+STATE: MATERIAL_CHOICE | MISSING_DECISIVE | CONFLICTING | EXHAUSTED
+DECISION: <ID, technical choice and cost of being wrong>
 KNOWN: <supported facts>
-MISSING: <one decisive knowledge gap>
+MISSING: <open trade-off or decisive knowledge gap>
 ATTEMPTED: <at most two distinct probes>
 ```
 
-Use observed states, never a numeric confidence score. Do not start another
-agent. The main agent decides whether to activate the teacher. Use this request only
-for a material technical decision that remains unresolved after a useful probe.
+For MATERIAL_CHOICE add these fields before dependent work, even if confident.
+
+```text
+OPTIONS: <two viable choices, trade-offs in security, speed, robustness, simplicity and resource cost>
+COUNTEREVIDENCE: <strongest objection or observed exception to the preference>
+FALSIFIER: <specific test, expected observation and stop condition>
+```
+
+Include the original source and the strongest short observation in KNOWN. A useful inspection
+counts as a probe. No failure is required. Challenge assumptions and check if
+existing behavior already meets the goal. Do not invent a second option where
+requirements settle the answer. Preserve any related decision IDs. Only main
+can dispatch Astra. Continue work independent of the pending decision.
 
 ## Execution evidence extension v1
 
@@ -84,8 +105,7 @@ Changed tasks, objectives, snapshots, commands or check versions invalidate reus
 See [execution v5](../references/execution-v5.md) for the exact machine shapes.
 
 Workers receive unique write ownership. Parallel writers require prepared,
-isolated writable worktrees. Workers never dispatch other workers. At most two
-workers may be active, including work already dispatched. Report any ownership,
+isolated writable worktrees. Workers never dispatch other workers. Report any ownership,
 isolation, integration or host permission block to main before writing.
 
 For no-progress evidence, preserve the task, objective revision, blocker and
@@ -99,7 +119,7 @@ requires one scoped human decision; a teacher cannot grant permission.
 
 Resolve routine implementation choices from evidence within the assigned scope.
 Continue independent useful work while reporting a blocker in another criterion.
-Escalate only the decision that needs missing authority, evidence or capability.
+Escalate material technical choices, gaps in authority and conflicting evidence.
 Report unexpected dependency/interface changes before dependent work proceeds.
 A successful teacher suggestion becomes a lesson only after observed acceptance.
 Use the resolved cumulative budget; resumes do not create a new allowance.

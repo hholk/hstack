@@ -31,7 +31,7 @@ test("installed skill symlink runs the real resolver CLI", () => {
     assert.equal(result.status, 0, result.stderr)
     const selected = JSON.parse(result.stdout)
     assert.equal(selected.model, registry.worker_defaults.opencode)
-    assert.equal(selected.native_agent, "aw-worker")
+    assert.equal(selected.native_agent, "aw-deepseek-worker")
   } finally { rmSync(dir, { recursive: true }) }
 })
 
@@ -217,8 +217,10 @@ test("project lessons require explicit discovery context and an explicit file ta
 })
 
 test("skill references report installed sibling files and degrade gracefully outside hstack", (t) => {
-  const dir = realpathSync(fixture())
-  t.after(() => rmSync(dir, { recursive: true }))
+  const home = realpathSync(fixture())
+  t.after(() => rmSync(home, { recursive: true }))
+  const dir = join(home, "skills")
+  mkdirSync(dir)
   const aw = join(dir, "aw")
   mkdirSync(aw)
   cpSync(join(root, "scripts"), join(aw, "scripts"), { recursive: true })
@@ -234,23 +236,94 @@ test("skill references report installed sibling files and degrade gracefully out
   const style = join(dir, "poteto-mode")
   const full = join(style, "SKILL.md")
   const core = join(style, "poteto-core.md")
-  const typescript = join(dir, "typescript-best-practices", "SKILL.md")
+  const typescript = join(dir, "typescript-validation", "SKILL.md")
   const missing = select()
   assert.equal(missing.canonical_task_class, "bugfix")
   assert.deepEqual(missing.poteto_style_reference, { path: full, mode: "missing", exists: false })
-  assert.deepEqual(missing.recommended_hstack_skills.map(({ name, exists }) => [name, exists]), [
-    ["typescript-best-practices", false], ["tdd", false], ["principle-make-operations-idempotent", false],
-  ])
+  assert.deepEqual(missing.recommended_hstack_skills, [])
   mkdirSync(style)
   mkdirSync(dirname(typescript))
   writeFileSync(full, "Poteto full skill")
-  writeFileSync(typescript, "TypeScript skill")
+  json(join(home, ".skill-lock.json"), { skills: {
+    "typescript-validation": { source: "hholk/hstack", skillPath: "skills/typescript-validation/SKILL.md" },
+  } })
+  writeFileSync(typescript, "---\nname: typescript-validation\ndescription: Check retry safety in TypeScript.\n---\nPRIVATE")
   const installed = select()
   assert.deepEqual(installed.poteto_style_reference, { path: full, mode: "full", exists: true })
   const recommended = installed.recommended_hstack_skills[0]
   assert.equal(recommended.path, typescript)
-  assert.equal(recommended.exists, true)
+  assert.doesNotMatch(JSON.stringify(installed), /PRIVATE|Check retry safety/)
   assert.ok(recommended.reason)
   writeFileSync(core, "Poteto style reference")
   assert.deepEqual(select().poteto_style_reference, { path: core, mode: "core", exists: true })
+})
+
+test("one fallback preserves primary intent and reason in the run receipt", () => {
+  const dir = fixture()
+  try {
+    const call = (extra) => spawnSync(process.execPath, [join(root, "scripts/resolve-profile.mjs"), ...base, ...extra], {
+      encoding: "utf8", env: { ...process.env, AW_RUN_ID: "fallback-test", AW_RUN_CONTEXT: "", AW_STATE_DIR: dir },
+    })
+    const read = () => readSelectionReceipt({ runID: "fallback-test", profileHost: "opencode",
+      playbookVersion: current.version, startedAt: 0, stateDir: dir })
+    assert.equal(call([]).status, 0)
+    const result = call(["--primary-failure", "primary-http-429"])
+    assert.equal(result.status, 0, result.stderr)
+    assert.equal(JSON.parse(result.stdout).model, "openai/gpt-6.1-terra")
+    const { receipt } = read()
+    assert.equal(receipt.requested_worker_model, registry.worker_defaults.opencode)
+    assert.equal(receipt.fallback_model, "openai/gpt-6.1-terra")
+    assert.equal(receipt.fallback_reason, "primary-http-429")
+    assert.equal(call([]).status, 0)
+    assert.equal(read().reason, "MIXED_SELECTION_RECEIPTS")
+  } finally { rmSync(dir, { recursive: true }) }
+})
+
+test("T3 teacher fallback carries the cumulative Astra spend and rejects invalid totals", () => {
+  const select = (spent) => spawnSync(process.execPath, [join(root, "scripts/resolve-profile.mjs"),
+    "--host", "t3", "--provider-host", "codex", "--role", "teacher", "--route", "teacher",
+    "--primary-failure", "primary-http-429", "--astra-spent", spent, "--astra-cached", "5000"], {
+    encoding: "utf8", env: { ...process.env, AW_RUN_ID: "", AW_RUN_CONTEXT: "" },
+  })
+  const result = select("8400")
+  assert.equal(result.status, 0, result.stderr)
+  const value = JSON.parse(result.stdout)
+  assert.equal(value.native_agent, "aw-venice-teacher")
+  assert.deepEqual(value.teacher.astra, { target: 4500, total: 8400, cached_input: 5000, remaining: 1100, case_tokens: 1400, mode: "PREFER_FINAL" })
+  assert.match(select("oops").stderr, /invalid Astra/)
+})
+
+test("the active catalog gates both the release and its registered mirror", t => {
+  const home = realpathSync(fixture())
+  t.after(() => rmSync(home, { recursive: true }))
+  const release = join(home, "release")
+  const skills = join(release, "skills")
+  const mirror = join(home, ".agents/skills")
+  const catalog = join(home, "install/catalog")
+  const name = "implicit-state-machine"
+  const path = "skills/local/" + name
+  const folder = join(release, path)
+  for (const dir of [catalog, folder, join(skills, "aw"), join(mirror, "aw")]) mkdirSync(dir, { recursive: true })
+  writeFileSync(join(folder, "SKILL.md"), `---\nname: ${name}\ndescription: Check callback ordering.\n---\n`)
+  json(join(release, "skills-manifest.json"), { skills: [{ name, path, tier: "core" }] })
+  json(join(home, ".agents/.skill-lock.json"), { skills: { aw: { source: "hholk/hstack" },
+    [name]: { source: "hholk/hstack", skillPath: path + "/SKILL.md" } } })
+  for (const dir of [skills, mirror]) {
+    const aw = join(dir, "aw")
+    cpSync(join(root, "scripts"), join(aw, "scripts"), { recursive: true })
+    for (const directory of ["prompts", "contracts", "workflows", "playbooks"]) {
+      symlinkSync(join(root, directory), join(aw, directory), "dir")
+    }
+    for (const enabled of [true, false]) {
+      json(join(catalog, "catalog.json"), { items: [
+        { id: "aw", kind: "skill", enabled: true, source: { path: join(skills, "aw") } },
+        { id: name, kind: "skill", enabled, source: { path: folder } },
+      ] })
+      const result = spawnSync(process.execPath, [join(aw, "scripts/resolve-profile.mjs"), ...base,
+        "--signals", "ui-race"], { encoding: "utf8", env: { ...process.env, HOME: home, AW_RUN_ID: "", AW_RUN_CONTEXT: "" } })
+      assert.equal(result.status, 0, result.stderr)
+      const choices = JSON.parse(result.stdout).recommended_hstack_skills
+      assert.deepEqual(choices.map(item => item.path), enabled ? [join(folder, "SKILL.md")] : [])
+    }
+  }
 })

@@ -8,27 +8,26 @@ import { effectivePolicy } from "./effective-policy.mjs"
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const profiles = JSON.parse(readFileSync(join(root, "prompts/profiles.json"), "utf8"))
 
-const teacherBinding = (host) => profiles.teacher_bindings[host]
-
 // Each template gets its model and provider from one role-based lookup.
 const valuesFor = (host, role) => {
-  if (role === "deepseek") return { model: profiles.worker_route_models["computer-use"].opencode, provider: "venice" }
-  if (role === "teacher") {
-    const binding = teacherBinding(host)
-    return { model: binding.model, provider: binding.model_provider }
+  if (role === "teacher" || role === "venice-teacher") {
+    const binding = (role === "teacher" ? profiles.teacher_bindings : profiles.teacher_fallback_bindings)[host]
+    return { name: binding.native_agent, model: binding.model, provider: binding.model_provider, reasoning: binding.reasoning_effort }
   }
-  const model = profiles.worker_defaults[host]
+  const model = role === "worker" && host !== "github-copilot"
+    ? profiles.worker_fallback.models[host] : profiles.worker_defaults[host]
   const binding = profiles.worker_profiles[`${host}|${model}`].binding
-  return { model: host === "opencode" ? `${model}#${binding.reasoning_effort}` : model,
+  return { model: host === "opencode" && binding.reasoning_effort ? `${model}#${binding.reasoning_effort}` : model,
     provider: binding.model_provider, reasoning: binding.reasoning_effort }
 }
 
 const roleOf = (file) => /teacher/.test(file) ? "teacher" : /deepseek/.test(file) ? "deepseek" : "worker"
 
 export function renderTemplate(template, { host, role }) {
-  const { model, provider, reasoning } = valuesFor(host, role)
+  const { name, model, provider, reasoning } = valuesFor(host, role)
   const policy = effectivePolicy({ host })
   return template.replaceAll("{{model}}", model).replaceAll("{{provider}}", provider)
+    .replaceAll("{{native_agent}}", name)
     .replaceAll("{{reasoning_effort}}", reasoning || "high")
     .replaceAll("{{worker_steps}}", String(policy.worker_step_budget))
     .replaceAll("{{failed_hypotheses}}", String(policy.teacher_after_failed_hypotheses))
@@ -50,6 +49,11 @@ export function renderAll() {
     const outDir = join(root, "agents/generated", dir)
     mkdirSync(outDir, { recursive: true })
     writeFileSync(join(outDir, file), rendered)
+    if (role === "teacher") {
+      const fallback = profiles.teacher_fallback_bindings[host]
+      const alternate = renderTemplate(template, { host, role: "venice-teacher" })
+      writeFileSync(join(outDir, file.replace("aw-teacher", fallback.native_agent)), alternate)
+    }
   }
 }
 

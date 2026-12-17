@@ -8,16 +8,16 @@ import { appendAttestation, compareRecipes, readRuns } from "../../scripts/evide
 import { writeSelectionReceipt } from "../../scripts/selection-receipt.mjs"
 import { readRunContext } from "../../scripts/run-context.mjs"
 
-test("separates native Opus teacher usage and includes cached tokens without double counting", async () => {
-  const stateDir = mkdtempSync(join(tmpdir(), "aw-plugin-opus-"))
+test("separates native Venice Astra teacher usage and includes cached tokens without double counting", async () => {
+  const stateDir = mkdtempSync(join(tmpdir(), "aw-plugin-astra-"))
   process.env.AW_STATE_DIR = stateDir
-  const { AwUsagePlugin } = await import(`./aw-usage.js?test=opus-${Date.now()}`)
+  const { AwUsagePlugin } = await import(`./aw-usage.js?test=astra-${Date.now()}`)
   const hooks = await AwUsagePlugin()
   await hooks["tool.execute.before"]({ tool: "skill", sessionID: "root" }, { args: { name: "aw" } })
   for (const [id, agent, model, tokens] of [
     ["root", "build", "mimo-2.6-flash", { total: 110, input: 5, output: 5, cache: { read: 100 } }],
     ["worker", "aw-worker", "xiaomi-mimo-v2-6-flash", { input: 5, output: 5, cache: { read: 15, write: 5 } }],
-    ["teacher", "aw-teacher", "claude-opus-5-5", { total: 50, input: 5, output: 5, cache: { read: 40 } }],
+    ["teacher", "aw-venice-teacher", "openai-gpt-63-astra", { total: 50, input: 5, output: 5, cache: { read: 40 } }],
   ]) {
     if (id !== "root") {
       await hooks["tool.execute.before"]({ tool: "task", sessionID: "root" }, { args: { subagent_type: agent } })
@@ -34,8 +34,11 @@ test("separates native Opus teacher usage and includes cached tokens without dou
   assert.equal(item.actors.main.tokens, 110)
   assert.equal(item.actors.worker.tokens, 30)
   assert.equal(item.actors.teacher.tokens, 50)
-  assert.equal(item.actors.teacher.resolved_model, "venice/claude-opus-5-5")
-  assert.equal(item.actors.teacher.requested_model, "venice/claude-opus-5-5")
+  assert.equal(item.actors.teacher.cached_input_tokens, 40)
+  assert.equal(item.actors.teacher.output_tokens, 5)
+  assert.equal(item.actors.worker.cached_input_tokens, 15)
+  assert.equal(item.actors.teacher.resolved_model, "venice/openai-gpt-63-astra")
+  assert.equal(item.actors.teacher.requested_model, "venice/openai-gpt-63-astra")
   assert.equal(item.tokens.operational_total, 190)
   assert.equal(item.friction.teacher_turns, 1)
   assert.equal(item.friction.followups, 0)
@@ -189,13 +192,13 @@ test("uses the active playbook version and never reuses child evidence across ac
 })
 
 const observeRun = async (hooks, rootID) => {
-  await hooks["tool.execute.before"]({ tool: "task", sessionID: rootID }, { args: { subagent_type: "aw-worker" } })
+  await hooks["tool.execute.before"]({ tool: "task", sessionID: rootID }, { args: { subagent_type: "aw-deepseek-worker" } })
   const childID = `${rootID}-worker`
   await hooks.event({ event: { type: "session.created", properties: { info: { id: childID, parentID: rootID } } } })
-  for (const [id, agent] of [[rootID, "build"], [childID, "aw-worker"]]) {
+  for (const [id, agent] of [[rootID, "build"], [childID, "aw-deepseek-worker"]]) {
     await hooks.event({ event: { type: "message.updated", properties: { info: {
       id: `message-${id}`, role: "assistant", sessionID: id, agent,
-      providerID: "openai", modelID: "gpt-6.1-terra", tokens: { input: 10, output: 5 },
+      providerID: id === rootID ? "openai" : "venice", modelID: id === rootID ? "gpt-6.1-terra" : "deepseek-v4-1-flash-1214", tokens: { input: 10, output: 5 },
     } } } })
   }
   await hooks.event({ event: { type: "session.idle", properties: { sessionID: rootID } } })
@@ -239,8 +242,8 @@ test("shell.env and the normal resolver subprocess preserve a selected task cell
     assert.deepEqual(run.task, { id: "fixture-a", snapshot_id: "fixture-rev-1", check_version: "fixture-check-v1", class: "known-change", complexity: "small" })
     assert.notEqual(run.task.id, run.run_id)
     assert.equal(run.playbook_version, "cell-policy-v1")
-    assert.equal(run.actors.worker.requested_model, "openai/gpt-6.1-terra")
-    assert.equal(run.actors.worker.resolved_model, "openai/gpt-6.1-terra")
+    assert.equal(run.actors.worker.requested_model, "venice/deepseek-v4-1-flash-1214")
+    assert.equal(run.actors.worker.resolved_model, "venice/deepseek-v4-1-flash-1214")
     assert.equal(run.actors.worker.fallback_reason, null)
     assert.equal(run.quality.policy_provenance_complete, true)
     attest(stateDir, run.run_id)
@@ -269,7 +272,7 @@ test("missing, stale and mixed policy receipts remain unknown and ineligible aft
         await hooks["tool.execute.before"]({ tool: "skill", sessionID: rootID }, { args: { name: "aw" } })
         const output = { env: {} }
         await hooks["shell.env"]({ sessionID: rootID }, output)
-        const selection = { role: "worker", route: "fix", task_class: "known-change", complexity: "small", model: "openai/gpt-6.1-terra", profile_id: "opencode-gpt61-terra-worker-v1", prompt_profile_id: "model-bound-v1", recipe_id: "base-v1", effective_policy: { playbook_version: output.env.AW_PLAYBOOK_VERSION, capabilities: { profile_host: "opencode" } } }
+        const selection = { role: "worker", route: "fix", task_class: "known-change", complexity: "small", model: "venice/deepseek-v4-1-flash-1214", profile_id: "opencode-deepseek-1214-worker-v1", prompt_profile_id: "model-bound-v1", recipe_id: "base-v1", effective_policy: { playbook_version: output.env.AW_PLAYBOOK_VERSION, capabilities: { profile_host: "opencode" } } }
         if (mode !== "missing") writeSelectionReceipt({ runID: output.env.AW_RUN_ID, selection, stateDir, atMs: mode === "stale" ? Date.now() - 100000 : Date.now() })
         if (mode === "mixed") writeSelectionReceipt({ runID: output.env.AW_RUN_ID, selection: { ...selection, recipe_id: "lean-worker-v2" }, stateDir })
         await observeRun(hooks, rootID)
@@ -396,4 +399,34 @@ test("OpenCode shell contexts follow exact roots and clear inherited IDs for unb
     else process.env.AW_STATE_DIR = priorState
     rmSync(stateDir, { recursive: true, force: true })
   }
+})
+
+test("an observed teacher 429 carries its reason to Venice without changing worker provenance", async (t) => {
+  const stateDir = mkdtempSync(join(tmpdir(), "aw-teacher-429-"))
+  const prior = process.env.AW_STATE_DIR
+  process.env.AW_STATE_DIR = stateDir
+  t.after(() => {
+    if (prior === undefined) delete process.env.AW_STATE_DIR
+    else process.env.AW_STATE_DIR = prior
+    rmSync(stateDir, { recursive: true, force: true })
+  })
+  const { AwUsagePlugin } = await import(`./aw-usage.js?test=fallback-${Date.now()}`)
+  const hooks = await AwUsagePlugin()
+  await hooks["tool.execute.before"]({ tool: "skill", sessionID: "root" }, { args: { name: "aw" } })
+  for (const agent of ["aw-teacher", "aw-venice-teacher"]) {
+    await hooks["tool.execute.before"]({ tool: "task", sessionID: "root" }, { args: { subagent_type: agent } })
+    await hooks.event({ event: { type: "session.created", properties: { info: { id: agent, parentID: "root" } } } })
+    const info = { id: agent, role: "assistant", sessionID: agent, agent, tokens: { total: 0, cache: { read: 0 } } }
+    if (agent === "aw-venice-teacher") Object.assign(info, { providerID: "venice", modelID: "openai-gpt-63-astra",
+      tokens: { total: 100, cache: { read: 60 } } })
+    await hooks.event({ event: { type: "message.updated", properties: { info } } })
+    if (agent === "aw-teacher") await hooks.event({ event: { type: "session.error",
+      properties: { sessionID: agent, error: { statusCode: 429 } } } })
+  }
+  await hooks.event({ event: { type: "session.idle", properties: { sessionID: "root" } } })
+  const [record] = readRuns(stateDir)
+  assert.equal(record.actors.teacher.requested_model, "openai/gpt-6.3-astra")
+  assert.equal(record.actors.teacher.fallback_reason, "primary-http-429")
+  assert.equal(record.actors.teacher.cached_input_tokens, 60)
+  assert.equal(record.actors.worker.used, false)
 })

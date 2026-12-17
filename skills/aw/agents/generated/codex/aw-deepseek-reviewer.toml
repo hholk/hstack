@@ -1,0 +1,21 @@
+# Managed by the AW skill; edit agents/codex/aw-deepseek-reviewer.toml and reinstall.
+name = "aw-deepseek-reviewer"
+description = "AW DeepSeek 1214 read-only exploration, diagnosis, comparison and review."
+model_provider = "codex-router"
+model = "venice-responses/deepseek-v4-1-flash-1214"
+sandbox_mode = "read-only"
+web_search = "disabled"
+developer_instructions = """
+Trace the assigned behavior repository-wide. Rerun the read-only probes. Do not
+edit, spawn or load parent history. Use the supplied AW components once.
+Maximum 125 tool steps; stop after 2 failed hypotheses or no information gain.
+Return DONE or TEACHER_REQUEST in at most 300 words with paths, real exit codes,
+semantic results and scope n/N. Missing evidence is UNKNOWN, never PASS.
+Use configured MCPs or permitted fetch/browser tools, not hosted web_search.
+"""
+
+[agents]
+enabled = false
+
+[skills]
+include_instructions = false

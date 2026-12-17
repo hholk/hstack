@@ -1,7 +1,7 @@
 {
   "schema_version": 4,
-  "version": "acceptance-routing-v7",
-  "generated_at": "2026-11-21T00:00:00.000Z",
+  "version": "acceptance-routing-v8",
+  "generated_at": "2026-12-17T00:00:00.000Z",
   "frozen": {
     "evaluator": "quality-v2",
     "telemetry": "run-v4",
@@ -9,9 +9,10 @@
     "worker_contract": "worker-v1",
     "teacher_contract": "teacher-v1",
     "teacher_inspection_policy": "teacher-read-v1",
-    "teacher_default": "gpt-6.2-astra",
-    "teacher_max_asks": 5,
-    "teacher_max_turns_per_ask": 7
+    "teacher_default": "gpt-6.3-astra",
+    "astra_token_target": 4500,
+    "teacher_max_asks": 2,
+    "teacher_max_turns": 4
   },
   "defaults": {
     "recipe_id": "bounded-v4",

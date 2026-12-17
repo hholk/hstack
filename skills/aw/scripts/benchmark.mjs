@@ -47,6 +47,7 @@ const selectionFor = (item) => {
     route: item.expected_route,
     taskClass: item.task_class,
     complexity: item.complexity,
+    primaryFailure: item.primary_failure,
     explicitModelRequest: item.explicit_model_request === true,
   }, selectionOverrides)
 }
@@ -65,7 +66,7 @@ const routeContexts = cases.map((item) => {
     profile_id: selection?.profile_id || null,
     prompt_profile_id: selection?.prompt_profile_id || null,
     expected_profile_id: item.expected_profile_id,
-    profile_pass: (selection?.profile_id || null) === item.expected_profile_id,
+    profile_pass: (selection?.profile_id || null) === item.expected_profile_id && (!item.expected_model || selection?.model === item.expected_model),
     prompt_profile_pass: !selection || selection.prompt_profile_id === playbook.defaults.prompt_profile_id,
     component_ids,
     ...metric(["SKILL.md", ...(runtime ? [runtime] : []), ...component_ids]),
@@ -80,7 +81,10 @@ const hstackStartup = {
   poteto_mode: potetoPath === potetoCore ? "core" : potetoPath === potetoFull ? "full" : "absent",
 }
 const averageRouteTokens = Math.round(routeContexts.reduce((sum, item) => sum + item.estimated_tokens, 0) / routeContexts.length)
+const teacherSelections = ["codex", "opencode"].map((host) => resolveSelection({ host, role: "teacher", route: "teacher" }, selectionOverrides))
+const teacherPrompt = metric(teacherSelections[0].components)
 const budgets = {
+  teacher_prompt_max_tokens: 650,
   entrypoint_max_tokens: 1850,
   average_route_max_tokens: 3800,
   hstack_core_startup_max_tokens: 4600,
@@ -88,7 +92,8 @@ const budgets = {
 const hstackCoreFits = hstackStartup.estimated_tokens <= budgets.hstack_core_startup_max_tokens
 budgets.hstack_core_startup = hstackStartup.poteto_mode === "core" ? (hstackCoreFits ? "pass" : "fail")
   : hstackStartup.poteto_mode === "full" ? "skipped_full_poteto" : "skipped_absent_poteto"
-budgets.pass = entrypoint.estimated_tokens <= budgets.entrypoint_max_tokens
+budgets.pass = teacherPrompt.estimated_tokens <= budgets.teacher_prompt_max_tokens
+  && entrypoint.estimated_tokens <= budgets.entrypoint_max_tokens
   && averageRouteTokens <= budgets.average_route_max_tokens
   && budgets.hstack_core_startup !== "fail"
 
@@ -103,11 +108,10 @@ const teacher = read("references/teacher.md")
 // Exercise the current resolver and teacher state machine. A stale generated
 // profile or changed frozen limit must fail the offline benchmark.
 const defaultWorkers = ["codex", "opencode"].map((host) => resolveSelection({ host, role: "worker", route: "fix" }, selectionOverrides))
-const teacherSelections = ["codex", "opencode"].map((host) => resolveSelection({ host, role: "teacher", route: "teacher" }, selectionOverrides))
 const workerProfileMatches = (selection) => {
   const profile = registry.worker_profiles[`${selection.host}|${registry.worker_defaults[selection.host]}`]
   const generated = read(selection.host === "github-copilot" ? "agents/generated/copilot/aw-worker.agent.md"
-    : `agents/generated/${selection.host}/aw-worker.${selection.host === "codex" ? "toml" : "md"}`)
+    : `agents/generated/${selection.host}/${selection.native_agent}.${selection.host === "codex" ? "toml" : "md"}`)
   return !profile?.retired && selection.model === registry.worker_defaults[selection.host]
     && selection.profile_id === profile?.id && generated.split("\n").includes(
       selection.host === "codex" ? `model = "${selection.model}"` : `model: ${selection.model}${selection.reasoning_effort ? `#${selection.reasoning_effort}` : ""}`)
@@ -126,26 +130,29 @@ const copilotUnsupported = () => {
 const workerBudgetMatches = (selection) => {
   const policy = effectivePolicy({ host: selection.host }, { playbook })
   const generated = read(selection.host === "github-copilot" ? "agents/generated/copilot/aw-worker.agent.md"
-    : `agents/generated/${selection.host}/aw-worker.${selection.host === "codex" ? "toml" : "md"}`)
+    : `agents/generated/${selection.host}/${selection.native_agent}.${selection.host === "codex" ? "toml" : "md"}`)
   const limit = selection.host === "opencode" ? `steps: ${policy.worker_step_budget}`
     : selection.host === "codex" ? `Maximum ${policy.worker_step_budget} tool steps`
       : `at most ${policy.worker_step_budget} tool steps`
   return selection.budget.worker_steps === policy.worker_step_budget && generated.includes(limit)
 }
 const teacherBindingMatches = (selection) => {
-  const binding = registry.teacher_bindings[selection.host]
-  const generated = read(`agents/generated/${selection.host}/aw-teacher.${selection.host === "codex" ? "toml" : "md"}`)
-  return selection.model === binding.model && selection.profile_id === binding.profile_id
+  const binding = (selection.fallback_reason ? registry.teacher_fallback_bindings : registry.teacher_bindings)[selection.host]
+  const generated = read(`agents/generated/${selection.host}/${selection.native_agent}.${selection.host === "codex" ? "toml" : "md"}`)
+  return selection.model === binding.model && selection.native_agent === binding.native_agent && selection.profile_id === binding.profile_id
     && generated.includes(binding.model) && read(runtimeFor[selection.host]).includes(binding.model)
 }
-const limits = { maxAsks: playbook.frozen.teacher_max_asks, maxTurnsPerAsk: playbook.frozen.teacher_max_turns_per_ask }
-const atAskLimit = acceptTeacherReply({ asks: limits.maxAsks, turns: limits.maxAsks }, { type: "ASK", valid: true }, limits)
-const atTurnLimit = acceptTeacherReply({ asks: 1, turns: limits.maxTurnsPerAsk }, { type: "ASK", valid: true }, limits)
+const teachersMatch = (host) => teacherBindingMatches(teacherSelections.find((item) => item.host === host))
+  && teacherBindingMatches(resolveSelection({ host, role: "teacher", route: "teacher", primaryFailure: "provider-outage" }, selectionOverrides))
+const limits = teacherSelections[0].teacher
+const atAskLimit = acceptTeacherReply({ asks: limits.max_asks, turns: limits.max_asks }, { type: "ASK", valid: true }, limits)
+const atTurnLimit = acceptTeacherReply({ asks: 1, turns: limits.max_turns }, { type: "ASK", valid: true }, limits)
 const belowLimit = acceptTeacherReply({ asks: 0, turns: 0 }, { type: "ASK", valid: true }, limits)
 const result = {
-  version: "v5",
+  version: "v8",
   playbook_version: playbook.version,
   entrypoint,
+  teacher_prompt: teacherPrompt,
   hstack_startup: hstackStartup,
   average_route_estimated_tokens: averageRouteTokens,
   budgets,
@@ -170,13 +177,13 @@ const result = {
     opencode_default_worker: workerProfileMatches(defaultWorkers.find((item) => item.host === "opencode")),
     copilot_model_unsupported: copilotUnsupported(),
     native_worker_budgets: defaultWorkers.every(workerBudgetMatches),
-    codex_opus_teacher: teacherBindingMatches(teacherSelections.find((item) => item.host === "codex")),
-    opencode_opus_teacher: teacherBindingMatches(teacherSelections.find((item) => item.host === "opencode")),
+    codex_astra_teacher: teachersMatch("codex"),
+    opencode_astra_teacher: teachersMatch("opencode"),
     no_venice_sol: !`${runtime}\n${teacher}`.includes("venice/openai-gpt-56-sol"),
-    teacher_frozen_limits: limits.maxAsks === 5 && limits.maxTurnsPerAsk === 7
-      && teacherSelections.every((item) => item.teacher.max_asks === 5 && item.teacher.max_turns_per_ask === 7),
-    teacher_ask_cap: belowLimit.action === "COLLECT_EVIDENCE" && atAskLimit.terminal === "TEACHER_EXHAUSTED",
-    teacher_turns_per_ask_cap: atTurnLimit.terminal === "TEACHER_EXHAUSTED",
+    teacher_frozen_limits: limits.max_asks === 2 && limits.max_turns === 4
+      && teacherSelections.every((item) => item.teacher.max_asks === 2 && item.teacher.max_turns === 4),
+    teacher_ask_cap: belowLimit.action === "COLLECT_EVIDENCE" && atAskLimit.action === "FORCE_FINAL",
+    teacher_turn_cap: atTurnLimit.terminal === "TEACHER_EXHAUSTED",
     teacher_handback_threshold: playbook.defaults.teacher_after_failed_hypotheses === 2
       && defaultWorkers.every((item) => item.budget.failed_hypotheses === 2),
     custom_runtime_removed: obsolete.length === 0,

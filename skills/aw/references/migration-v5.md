@@ -21,15 +21,12 @@ separately authorized rollout.
 | Teacher | Preventive tool-free advice; separately assessed two-attempt snapshot request; real host grant required | `teacher-inspection.test.mjs`, `teacher-read-policy.test.mjs` |
 | Lessons and learning | Reviewed exact project/version applicability; independent promotion review and disjoint holdout | `learning-policy.test.mjs`, `autoresearch.test.mjs` |
 | Human decisions and reuse | Exact-scope authority ledger and conservative evidence invalidation | `execution-state.test.mjs` |
-| Parallel work | At most two independent workers, unique owners, prepared isolated writable worktrees and main integration | `execution-state.test.mjs` |
+| Parallel work | Six independent workers by default within host limits, unique owners, prepared isolated writable worktrees and main integration | `execution-state.test.mjs` |
 
 Budget values in the generated profiles are repository changes, not changes to
 running tasks or installed defaults. The existing one-authorized-continuation
 limit in `bounded-v3` remains eight steps. It is a recovery slice, not a native
-default worker cap. Frozen teacher limits remain five ASKs and seven turns per
-ASK. Model aliases in runtime/setup documentation now match the registry's
-host-specific bindings: `venice-responses/claude-opus-5-5` on Codex and
-`venice/claude-opus-5-5` on OpenCode.
+default worker cap. See the [current teacher limits](teacher.md) and [host bindings](setup.md).
 
 ## Adopt per host
 

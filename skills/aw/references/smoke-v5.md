@@ -11,9 +11,8 @@ were also absent. `codex --version` reported `codex-cli 0.163.0`, with a sandbox
 warning that PATH aliases could not be created. That warning is not evidence
 of a model, credential or profile failure. No broader retry was attempted.
 
-The current native code-worker binding is Terra with medium reasoning: Codex uses
-`openai` / `gpt-6.1-terra`; OpenCode uses `openai/gpt-6.1-terra#medium`.
-The dated Mini observations above remain historical. Local profiles and CLI
+Default workers use DeepSeek 1214. Verify the separate Terra medium fallback.
+Local profiles and CLI
 versions establish intent and installed software, not execution availability.
 Confirm each machine's own model catalog and first real worker metadata.
 
@@ -22,11 +21,14 @@ Confirm each machine's own model catalog and first real worker metadata.
 The smallest existing installer scope is one host, not all hosts. For Codex it
 would create these regular mode-0600 files from the reviewed generated sources:
 
+- `~/.codex/agents/aw-deepseek-worker.toml`
+- `~/.codex/agents/aw-deepseek-reviewer.toml`
 - `~/.codex/agents/aw-worker.toml`
 - `~/.codex/agents/aw-reviewer.toml`
 - `~/.codex/agents/aw-teacher.toml`
+- `~/.codex/agents/aw-venice-teacher.toml`
 
-It would add the three ownership hashes to
+It would add the six ownership hashes to
 `~/.local/state/aw/installed-agents.json`. The concrete command, only after
 authorization for these targets, is:
 
@@ -52,7 +54,7 @@ substitute for host enforcement. If that safe tool scope cannot be established,
 stop and retain the offline validation. Do not invent permission flags or use a
 nested CLI as a bypass.
 
-The proposed single native `aw-worker` task is to read only this checkout's
+The proposed single native `aw-deepseek-reviewer` task is to read only this checkout's
 `package.json` and report the exact `scripts.test` value. Freeze a versioned
 brief with one falsifiable criterion, empty write paths, no teacher, at most
 eight tool steps and a 1600-token brief. Use the live host's documented native

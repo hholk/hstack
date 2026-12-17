@@ -16,9 +16,9 @@ Pass observed actor model/fallback metadata as `actors` for an exact provenance
 cell. Without observed actors, the resolver selects only an explicit coarse task
 cell or defaults. Configured model intent never activates a provenance cell.
 No runtime model discovery occurs here. Worker profiles carry their complete
-provider/write-role/read-role/reasoning binding; default code selection is
-Terra with medium reasoning. OpenCode computer-use remains pinned to DeepSeek;
-Codex computer-use uses Terra with medium reasoning. Main applies bounded operational trials under operating-learning.md;
+provider/write-role/read-role/reasoning binding; default selection for all worker
+routes is DeepSeek 1214 with [Terra medium fallback](routing.md#worker-fallback).
+Main applies bounded operational trials under operating-learning.md;
 research promotion is a separate, stricter path.
 
 `render-agents.mjs` renders native worker limits from the same playbook defaults.

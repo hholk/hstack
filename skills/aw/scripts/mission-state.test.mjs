@@ -23,6 +23,7 @@ const setup = (t) => {
   return { ...data, context, init, apply, file, current: () => state }
 }
 const worker = (brief, id = "builder") => ({ id, task_id: brief.task_id, objective_revision: brief.objective_revision,
+  objective: "Verify saved title", verify_command: "node --test", expected: "Title persists",
   independent: true, can_delegate: false, write_paths: ["src/save.mjs"] })
 
 test("restart preserves reserved task IDs and refuses duplicate dispatch after ambiguous starts", (t) => {
@@ -227,4 +228,17 @@ test("accept returns the observed attestation payload without persisting it", (t
   assert.deepEqual(writeMission(request), accepted)
   assert.equal(Object.hasOwn(readMission(f.context).state, "attestation_payload"), false)
   assert.deepEqual(readdirSync(f.context.stateDir), ["missions"])
+})
+
+test("six distinct probes survive a restart and count against the next dispatch", (t) => {
+  const f = setup(t)
+  const probe = (id) => ({ ...worker(f.brief, id), objective: "Check " + id, write_paths: [] })
+  const dispatch = (ids) => f.apply({ type: "dispatch", purpose: "contract_review", workers: Array.from(ids, probe),
+    integration: { owner: "main", verify_command: "node --test" } })
+  dispatch("abcdef")
+  assert.equal(readMission(f.context).state.active_workers.length, 6)
+  assert.throws(() => dispatch("g"), /WORKER_LIMIT_EXCEEDED/)
+  f.apply({ type: "collect", worker_id: "a", outcome: "completed", evidence_ref: "probe:a" })
+  dispatch("g")
+  assert.equal(readMission(f.context).state.active_workers.length, 6)
 })

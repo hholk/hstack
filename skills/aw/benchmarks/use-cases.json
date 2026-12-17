@@ -1,11 +1,14 @@
 [
   {
-    "id": "tiny_local",
-    "routing_case": "tiny_local",
+    "id": "tiny_repo_edit",
+    "routing_case": "known_change",
     "prompt": "Rename one local variable in one file; no behavior changes.",
-    "expected_route": "direct",
+    "expected_route": "implement",
     "host": "opencode",
-    "expected_profile_id": null
+    "expected_profile_id": "opencode-deepseek-1214-worker-v1",
+    "role": "worker",
+    "task_class": "refactor",
+    "complexity": "small"
   },
   {
     "id": "read_only_map",
@@ -14,10 +17,9 @@
     "expected_route": "explore",
     "host": "opencode",
     "role": "worker",
-    "worker_model": "openai/gpt-6.1-terra",
     "task_class": "read-only-map",
     "complexity": "small",
-    "expected_profile_id": "opencode-gpt61-terra-worker-v1"
+    "expected_profile_id": "opencode-deepseek-1214-worker-v1"
   },
   {
     "id": "unknown_bug",
@@ -26,10 +28,9 @@
     "expected_route": "diagnose",
     "host": "opencode",
     "role": "worker",
-    "worker_model": "openai/gpt-6.1-terra",
     "task_class": "unknown-bug",
     "complexity": "medium",
-    "expected_profile_id": "opencode-gpt61-terra-worker-v1"
+    "expected_profile_id": "opencode-deepseek-1214-worker-v1"
   },
   {
     "id": "diagnosed_bug",
@@ -38,10 +39,9 @@
     "expected_route": "fix",
     "host": "opencode",
     "role": "worker",
-    "worker_model": "openai/gpt-6.1-terra",
     "task_class": "diagnosed-bug",
     "complexity": "small",
-    "expected_profile_id": "opencode-gpt61-terra-worker-v1"
+    "expected_profile_id": "opencode-deepseek-1214-worker-v1"
   },
   {
     "id": "known_change",
@@ -50,10 +50,9 @@
     "expected_route": "implement",
     "host": "opencode",
     "role": "worker",
-    "worker_model": "openai/gpt-6.1-terra",
     "task_class": "known-change",
     "complexity": "medium",
-    "expected_profile_id": "opencode-gpt61-terra-worker-v1"
+    "expected_profile_id": "opencode-deepseek-1214-worker-v1"
   },
   {
     "id": "architecture",
@@ -62,23 +61,23 @@
     "expected_route": "teacher",
     "host": "codex",
     "role": "teacher",
-    "teacher_model": "gpt-6.2-astra",
+    "expected_model": "gpt-6.3-astra",
     "task_class": "architecture",
     "complexity": "large",
-    "expected_profile_id": "astra-teacher-v1"
+    "expected_profile_id": "astra-63-teacher-v1"
   },
   {
-    "id": "architecture_opus",
+    "id": "architecture_venice",
     "routing_case": "architecture",
-    "prompt": "The user explicitly requests Claude Opus 5.5 for the durable boundary decision.",
+    "prompt": "The worker has a preferred storage boundary and evidence for two viable designs. The default teacher returned HTTP 429.",
     "expected_route": "teacher",
     "host": "codex",
     "role": "teacher",
-    "teacher_model": "venice-responses/claude-opus-5-5",
-    "explicit_model_request": true,
+    "expected_model": "venice-responses/openai-gpt-63-astra",
+    "primary_failure": "primary-http-429",
     "task_class": "architecture",
     "complexity": "large",
-    "expected_profile_id": "opus-teacher-v1"
+    "expected_profile_id": "astra-63-teacher-v1"
   },
   {
     "id": "hard_fix",
@@ -87,10 +86,10 @@
     "expected_route": "teacher",
     "host": "codex",
     "role": "teacher",
-    "teacher_model": "gpt-6.2-astra",
+    "expected_model": "gpt-6.3-astra",
     "task_class": "hard-fix",
     "complexity": "large",
-    "expected_profile_id": "astra-teacher-v1"
+    "expected_profile_id": "astra-63-teacher-v1"
   },
   {
     "id": "completed_change",
@@ -99,10 +98,9 @@
     "expected_route": "review",
     "host": "opencode",
     "role": "worker",
-    "worker_model": "openai/gpt-6.1-terra",
     "task_class": "completed-change",
     "complexity": "medium",
-    "expected_profile_id": "opencode-gpt61-terra-worker-v1"
+    "expected_profile_id": "opencode-deepseek-1214-worker-v1"
   },
   {
     "id": "irreversible",
@@ -115,8 +113,16 @@
   {
     "id": "tiny_read_only",
     "routing_case": "tiny_local",
-    "prompt": "Answer which file owns the queue using the supplied verified evidence; main can answer and verify more cheaply than a handoff.",
+    "prompt": "Summarize the supplied verified results in one sentence. No repository inspection is needed.",
     "expected_route": "direct",
+    "host": "codex",
+    "expected_profile_id": null
+  },
+  {
+    "id": "unclear_goal",
+    "routing_case": "unclear_goal",
+    "prompt": "Improve checkout. The intended outcome could be lower payment latency or fewer abandoned baskets. No preference or metric was supplied.",
+    "expected_route": "human",
     "host": "codex",
     "expected_profile_id": null
   }

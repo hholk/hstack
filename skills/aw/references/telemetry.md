@@ -76,6 +76,20 @@ observed cause with `rework_reason` in the same attestation. The CLI accepts
 Omit the reason when the cause is unknown. The operating report counts distinct
 runs for each observed cause.
 
+## Astra usage
+
+`node scripts/usage.mjs teacher` reports current-playbook Astra usage across
+all roles, including an Astra main with no teacher call. The other fields
+cover teacher runs. Gross totals include cached input. The planning metric
+subtracts confirmed cache reads only. Cache writes stay in new input and
+reasoning stays in output. These counts do not estimate a bill.
+
+`observed` counts known gross totals, `cache_observed` counts runs with a
+known cache split, and `breakdown_observed` also requires known output.
+Each mean uses only its corresponding sample. Only known splits contribute
+to `over_target`. Missing counters remain unknown. A mixed actor spanning
+Astra and another model cannot establish Astra spend.
+
 ## Diagnosis and comparison
 
 `summary`, `waste` and `teacher` report valid current-schema runs and an

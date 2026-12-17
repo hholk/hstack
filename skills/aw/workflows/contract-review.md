@@ -1,14 +1,16 @@
 # Contract review
 
 Main resolves with `--role worker --route review` and dispatches a fresh
-read-only `aw-reviewer` with the v2 brief, authoritative sources and applicable
+read-only worker from the resolved binding with the v2 brief, authoritative sources and applicable
 instructions. It receives no builder conclusions.
 
 Independently compare the request and later decisions with the requirement map.
 Check every requirement has criteria and every criterion has a meaningful oracle.
 For each check, try to construct a fake implementation that passes it while breaking
 the promised behavior. Record the counterexample search and any required stronger check.
-Preserve the full user scope; a difficult requirement remains required.
+For systemic changes challenge the coverage criterion. Identify a consumer
+outside the proposed edit scope and ask whether an unchanged implementation
+there would fail the check. Preserve all requested outcomes.
 
 Return the worker contract with a review record in EVIDENCE:
 

@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url"
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const profiles = JSON.parse(readFileSync(join(root, "prompts/profiles.json"), "utf8"))
-const names = ["aw-worker", "aw-reviewer", "aw-teacher"]
+const names = ["aw-worker", "aw-reviewer", "aw-teacher", "aw-venice-teacher", "aw-deepseek-worker", "aw-deepseek-reviewer"]
 const hash = (path) => createHash("sha256").update(readFileSync(path)).digest("hex")
 // The marker line is added by this installer; strip it so a file installed
 // before the marker existed is still recognized as owned.
@@ -68,7 +68,7 @@ export function installAgents({ home = homedir(), apply = false, host, hosts } =
   assertDirectories(manifestPath, home)
   const manifest = readManifest(manifestPath)
   const entries = [
-    ["opencode", "opencode", join(home, ".config/opencode/agents"), ".md", [...names, "aw-deepseek-worker", "aw-deepseek-reviewer"]],
+    ["opencode", "opencode", join(home, ".config/opencode/agents"), ".md", names],
     ["codex", "codex", join(home, ".codex/agents"), ".toml", names],
     ["copilot", "copilot", join(home, ".copilot/agents"), ".agent.md", ["aw-worker"]],
   ].filter(([host]) => selected.has(host)).flatMap(([host, sourceHost, directory, suffix, hostNames]) => {

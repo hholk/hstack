@@ -28,7 +28,7 @@ global setup.
    unless the user asks.
 5. Verify with `npx skills list -a <agent>` and report the target and scope.
 
-Keep AW, `poteto-mode` and `animatic` in the same Hstack installation. AW v7
+Keep AW, `poteto-mode` and `animatic` in the same Hstack installation. AW v8
 loads `poteto-mode/poteto-core.md` for style and judgment. Explicit
 `/poteto-mode` still loads the full skill. Keep Animatic's `MEDIA.md` and
 `scripts/build-media.mjs` with its skill.

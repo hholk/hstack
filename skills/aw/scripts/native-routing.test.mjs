@@ -19,7 +19,7 @@ test("native agents exist and enforce provider, effort and recursion boundaries"
     assert.match(codex, /\[skills\]\ninclude_instructions = false/)
   }
   const teacher = read("agents/opencode/aw-teacher.md")
-  assert.match(read("agents/generated/opencode/aw-teacher.md"), /model: openai\/gpt-6\.2-astra/)
+  assert.match(read("agents/generated/opencode/aw-teacher.md"), /model: openai\/gpt-6\.3-astra/)
   // OpenCode adds an assistant prefill when an agent has only one step; Venice
   // rejects that turn before the teacher can answer.
   assert.match(teacher, /steps: 2/)
@@ -27,7 +27,7 @@ test("native agents exist and enforce provider, effort and recursion boundaries"
   const codex = read("agents/codex/aw-teacher.toml")
   const renderedTeacher = read("agents/generated/codex/aw-teacher.toml")
   assert.match(renderedTeacher, /model_provider = "openai"/)
-  assert.match(renderedTeacher, /model = "gpt-6\.2-astra"/)
+  assert.match(renderedTeacher, /model = "gpt-6\.3-astra"/)
   assert.match(renderedTeacher, /model_reasoning_effort = "high"/)
   assert.match(codex, /plugins = false/)
   assert.match(codex, /shell_tool = false/)
@@ -44,4 +44,20 @@ test("active recipe uses one output contract and bounded context", () => {
   const runtime = read("references/runtimes-opencode.md")
   assert.doesNotMatch(runtime, /codex exec/)
   assert.match(runtime, /first actual worker execution per unchanged session/is)
+})
+
+test("DeepSeek 1214 roles retain worker and reviewer permissions", () => {
+  for (const role of ["worker", "reviewer"]) {
+    const name = "aw-deepseek-" + role
+    const codex = read("agents/generated/codex/" + name + ".toml")
+    assert.ok(codex.includes('name = "' + name + '"'))
+    assert.ok(codex.includes('model_provider = "codex-router"'))
+    assert.ok(codex.includes('model = "venice-responses/deepseek-v4-1-flash-1214"'))
+    assert.ok(codex.includes("[agents]\nenabled = false"))
+    assert.equal(codex.includes('sandbox_mode = "read-only"'), role === "reviewer")
+    const oc = read("agents/generated/opencode/" + name + ".md")
+    assert.ok(oc.includes("model: venice/deepseek-v4-1-flash-1214"))
+    assert.ok(oc.includes("task: deny"))
+    for (const action of ["edit", "write"]) assert.ok(oc.includes(action + (role === "reviewer" ? ": deny" : ": allow")))
+  }
 })

@@ -1,9 +1,22 @@
-const evidenceStates = new Set(["MISSING_DECISIVE", "CONFLICTING", "EXHAUSTED"])
+const evidenceStates = new Set(["MATERIAL_CHOICE", "MISSING_DECISIVE", "CONFLICTING", "EXHAUSTED"])
 const askTypes = new Set(["inspect", "reproduce", "compare", "verify"])
 
 const hasValue = (value) => Array.isArray(value)
   ? value.some((item) => `${item || ""}`.trim())
   : Boolean(`${value || ""}`.trim())
+
+export const astraBudget = (target, total = 0, cached = null, complexity) => {
+  if (!Number.isSafeInteger(target) || target <= 0 || !Number.isSafeInteger(total) || total < 0 ||
+      (cached !== null && (!Number.isSafeInteger(cached) || cached < 0 || cached > total))) {
+    throw new Error("invalid Astra token target, spend or cache")
+  }
+  const remaining = Math.max(0, target - (total - (cached ?? 0)))
+  return {
+    target, total, cached_input: cached, remaining,
+    case_tokens: complexity === "small" ? 800 : complexity === "large" ? 2200 : 1400,
+    mode: remaining <= 1200 ? "PREFER_FINAL" : "DECIDE_OR_ASK",
+  }
+}
 
 export const assessTeacherRequest = (request) => {
   if (!evidenceStates.has(request.state)) throw new Error(`invalid evidence state: ${request.state}`)
@@ -14,8 +27,12 @@ export const assessTeacherRequest = (request) => {
   if (request.material === false || !hasValue(request.decision) || !hasValue(request.missing)) {
     return { eligible: false, reason: "NOT_DECISION_RELEVANT" }
   }
+  if (request.state === "MATERIAL_CHOICE" && (!Array.isArray(request.options) ||
+      new Set(request.options.filter(text).map(normalized)).size < 2 ||
+      !text(request.counterevidence) || !text(request.falsifier))) {
+    return { eligible: false, reason: "INCOMPLETE_DECISION" }
+  }
   if (request.cheaperCheckAvailable) return { eligible: false, reason: "CHEAPER_CHECK_AVAILABLE" }
-  if (request.budgetExhausted) return { eligible: false, reason: "TEACHER_BUDGET_EXHAUSTED" }
   return { eligible: true, reason: null }
 }
 
@@ -81,7 +98,7 @@ export const selectEvidenceWorker = ({ type, conflicting = false }) => {
 }
 
 export const acceptTeacherReply = (state, reply, limits, inspection = null) => {
-  const { maxAsks, maxTurnsPerAsk } = limits || {}
+  const { max_asks: maxAsks, max_turns: maxTurns } = limits || {}
   const asks = state?.asks ?? 0
   const turns = state?.turns ?? 0
   const askRepairs = state?.askRepairs ?? 0
@@ -95,8 +112,8 @@ export const acceptTeacherReply = (state, reply, limits, inspection = null) => {
   }
   if (!state || typeof state !== "object" ||
       ![asks, turns, askRepairs].every((value) => Number.isSafeInteger(value) && value >= 0) ||
-      askRepairs > 1 || !Number.isSafeInteger(maxAsks) || maxAsks < 1 || maxAsks > 5 ||
-      !Number.isSafeInteger(maxTurnsPerAsk) || maxTurnsPerAsk < 1 || maxTurnsPerAsk > 7) {
+      askRepairs > 1 || !Number.isSafeInteger(maxAsks) || maxAsks < 1 || maxAsks > 2 ||
+      !Number.isSafeInteger(maxTurns) || maxTurns < 2 || maxTurns > 4) {
     return finish({ asks: 0, turns: 0, askRepairs: 0, action: "STOP", terminal: "BLOCKED_ENVIRONMENT", reason: "INVALID_TEACHER_STATE_OR_LIMITS" })
   }
   if (!new Set(["ASK", "FINAL", "HUMAN_QUESTION"]).has(reply?.type)) {
@@ -110,52 +127,20 @@ export const acceptTeacherReply = (state, reply, limits, inspection = null) => {
   if (reply.type === "HUMAN_QUESTION") {
     return finish({ asks, turns: nextTurns, askRepairs, action: "ASK_HUMAN", terminal: "HUMAN_REQUIRED", reason: "HUMAN_DECISION_REQUIRED" })
   }
-  if (asks >= maxAsks || nextTurns > Math.max(asks, 1) * maxTurnsPerAsk) {
-    return finish({
-      asks,
-      turns: nextTurns,
-      askRepairs,
-      action: "STOP",
-      terminal: "TEACHER_EXHAUSTED",
-      reason: "TEACHER_BUDGET_EXHAUSTED",
-    })
+  const progress = { asks, turns: nextTurns, askRepairs, lastTarget: state.lastTarget }
+  if (state.action === "FORCE_FINAL" || nextTurns >= maxTurns) {
+    return finish({ ...progress, action: "STOP", terminal: "TEACHER_EXHAUSTED", reason: "FINAL_REQUIRED" })
   }
+  const forceFinal = (reason) => finish({ ...progress, action: "FORCE_FINAL", terminal: null, reason })
+  if (asks >= maxAsks) return forceFinal("ASK_LIMIT")
+  if (text(reply.target) && normalized(reply.target) === state.lastTarget) return forceFinal("REPEATED_TARGET")
+  if (asks && state.informationGain !== true) return forceFinal("NO_INFORMATION_GAIN")
+  if (asks && reply.decisionChanging !== true) return forceFinal("NO_NEW_DECISION_GAP")
+  if (limits.astra?.mode === "PREFER_FINAL" && reply.decisionChanging !== true) return forceFinal("RESERVE_FINAL")
   if (reply.valid === false) {
-    if (askRepairs < 1) {
-      return {
-        asks,
-        turns: nextTurns,
-        askRepairs: askRepairs + 1,
-        action: "REPAIR_ASK",
-        terminal: null,
-        reason: "INVALID_ASK",
-      }
-    }
-    return finish({
-      asks,
-      turns: nextTurns,
-      askRepairs,
-      action: "FORCE_FINAL",
-      terminal: null,
-      reason: "INVALID_ASK",
-    })
+    if (askRepairs || nextTurns + 1 >= maxTurns) return forceFinal("INVALID_ASK")
+    return { ...progress, askRepairs: 1, action: "REPAIR_ASK", terminal: null, reason: "INVALID_ASK" }
   }
-  if (asks > 0 && state.informationGain === false) {
-    return finish({
-      asks,
-      turns: nextTurns,
-      askRepairs,
-      action: "FORCE_FINAL",
-      terminal: null,
-      reason: "NO_INFORMATION_GAIN",
-    })
-  }
-  return {
-    asks: asks + 1,
-    turns: nextTurns,
-    askRepairs,
-    action: "COLLECT_EVIDENCE",
-    terminal: null,
-    reason: null,
-  }
+  return { ...progress, asks: asks + 1, lastTarget: text(reply.target) ? normalized(reply.target) : null,
+    action: "COLLECT_EVIDENCE", terminal: null, reason: null }
 }

@@ -60,7 +60,7 @@ const doctor = (stateDir) => inspectStore(stateDir, (records) => {
   return {
     schema_version: 4,
     valid_runs: records.length,
-    attestation_coverage: { v6: coverage(6), v7: coverage(7) },
+    attestation_coverage: { v6: coverage(6), v7: coverage(7), v8: coverage(8) },
     token_coverage: {
       runs: runs.length,
       any_observed: runs.filter((run) => Object.values(run.actors).some(tokenObserved)).length,
@@ -154,7 +154,32 @@ try {
       .localeCompare(`${right.kind}|${right.actor}|${right.phase}|${right.prompt_profile_id}`))
     process.stdout.write(`${JSON.stringify({ schema_version: 4, runs: runs.length, excluded_records: invalidRecords.length, groups: result }, null, 2)}\n`)
   } else if (command === "teacher") {
-    const runs = filteredRuns(diagnosticRuns()).filter((run) => run.teacher.length || run.actors.teacher.used)
+    const records = filteredRuns(diagnosticRuns())
+    const runs = records.filter((run) => run.teacher.length || run.actors.teacher.used)
+    const playbook = JSON.parse(readFileSync(new URL("../playbooks/current.json", import.meta.url), "utf8"))
+    const registry = JSON.parse(readFileSync(new URL("../prompts/profiles.json", import.meta.url), "utf8"))
+    const models = new Set([registry.teacher_bindings, registry.teacher_fallback_bindings]
+      .flatMap((bindings) => Object.values(bindings).map(({ model }) => model)))
+    const target = playbook.frozen.astra_token_target
+    const current = records.filter((run) => run.playbook_version === playbook.version)
+    const actorModels = (actor) => (actor.resolved_model || "").replace(/^mixed:/, "").split(",")
+    const totals = current.map((run) => {
+      const actors = Object.values(run.actors).filter((actor) => actor.used)
+      if (actors.some((actor) => !actor.resolved_model ||
+          (actorModels(actor).some((model) => models.has(model)) && !actorModels(actor).every((model) => models.has(model))))) return null
+      const astra = actors.filter((actor) => actorModels(actor).every((model) => models.has(model)))
+      if (!astra.every((actor) => Number.isFinite(actor.tokens))) return null
+      const sum = (field) => astra.every((actor) => Number.isFinite(actor[field]))
+        ? astra.reduce((n, actor) => n + actor[field], 0) : null
+      const total = sum("tokens")
+      const cached = sum("cached_input_tokens")
+      const output = sum("output_tokens")
+      const fresh = cached === null ? null : total - cached
+      return { total, cached, output, fresh, input: fresh === null || output === null ? null : fresh - output }
+    })
+    const observed = totals.filter(Boolean)
+    const fresh = observed.filter((row) => row.fresh !== null)
+    const split = fresh.filter((row) => row.output !== null)
     const asks = runs.flatMap((run) => run.teacher).filter((turn) => turn.response_type === "ASK")
     const finals = runs.flatMap((run) => run.teacher).filter((turn) => turn.response_type === "FINAL")
     const decisions = runs.flatMap((run) => run.teacher).filter((turn) => turn.decision_changed !== null)
@@ -162,6 +187,11 @@ try {
       schema_version: 4,
       runs: runs.length,
       excluded_records: invalidRecords.length,
+      astra: { playbook: playbook.version, target, observed: observed.length, unknown: totals.length - observed.length,
+        average_tokens: average(observed.map((row) => row.total)), cache_observed: fresh.length,
+        average_cached_input: average(fresh.map((row) => row.cached)), average_non_cached: average(fresh.map((row) => row.fresh)),
+        over_target: fresh.filter((row) => row.fresh > target).length, breakdown_observed: split.length,
+        average_new_input: average(split.map((row) => row.input)), average_output: average(split.map((row) => row.output)) },
       ask_count: asks.length,
       answer_rate: asks.length ? asks.filter((turn) => turn.evidence_received === true).length / asks.length : null,
       decision_change_rate: decisions.length ? decisions.filter((turn) => turn.decision_changed === true).length / decisions.length : null,

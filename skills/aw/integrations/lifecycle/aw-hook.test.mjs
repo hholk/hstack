@@ -111,13 +111,16 @@ test("Codex records native counts for main, worker and teacher without counting 
   dispatch("PostToolUse", { tool_name: "spawn_agent", model: "main", tool_input: { agent_type: "aw-worker", prompt: "private prompt" },
     tool_response: { agent_id: "worker-id", model: "worker", usage: { total_tokens: 3 } } })
   dispatch("SubagentStop", { agent_id: "worker-id", token_usage: { input_tokens: 8, output_tokens: 2 } })
-  dispatch("PostToolUse", { tool_name: "mcp__t3_code_direct__delegate_task", model: "main", tool_input: { role: "aw-teacher" },
-    tool_response: { taskId: "teacher-id", model: "teacher", tokens: { total_tokens: 5 } } })
+  dispatch("PostToolUse", { tool_name: "mcp__t3_code_direct__delegate_task", model: "main", tool_input: { role: "general", target: { model: "gpt-6.3-astra" } },
+    tool_response: { taskId: "teacher-id", model: "gpt-6.3-astra", tokens: { total_tokens: 5, input_tokens_details: { cached_tokens: 3 }, output_tokens: 1 } } })
   const { run } = dispatch("Stop", { usage: { total_tokens: 40, input_tokens: 25, output_tokens: 10 } })
   assert.equal(run.actors.main.tokens, 40)
   assert.equal(run.actors.worker.resolved_model, "worker")
   assert.equal(run.actors.worker.tokens, 10)
-  assert.equal(run.actors.teacher.resolved_model, "teacher")
+  assert.equal(run.actors.teacher.resolved_model, "gpt-6.3-astra")
+  assert.equal(run.actors.teacher.cached_input_tokens, 3)
+  assert.equal(run.actors.teacher.output_tokens, 1)
+  assert.equal(run.actors.main.cached_input_tokens, null)
   assert.equal(run.actors.teacher.tokens, 5)
   for (const actor of Object.values(run.actors)) assert.equal(actor.token_source, "native")
   assert.equal(run.friction.followups, 0)

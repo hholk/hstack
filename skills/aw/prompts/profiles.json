@@ -2,29 +2,16 @@
   "schema_version": 1,
   "main_default": "venice/deepseek-v4-1-flash-1017",
   "worker_defaults": {
-    "codex": "gpt-6.1-terra",
-    "opencode": "openai/gpt-6.1-terra",
+    "codex": "venice-responses/deepseek-v4-1-flash-1214",
+    "opencode": "venice/deepseek-v4-1-flash-1214",
     "github-copilot": "venice/deepseek-v4-1-flash-1017"
   },
   "worker_route_models": {
     "computer-use": {
-      "codex": "gpt-6.1-terra",
-      "opencode": "venice/deepseek-v4-1-flash-1017",
       "github-copilot": "venice/deepseek-v4-1-flash-1017"
     }
   },
   "worker_profiles": {
-    "opencode|venice/deepseek-v4-1-flash-1017": {
-      "id": "opencode-deepseek-1017-worker-v1",
-      "core": "prompts/core/worker.md",
-      "contract": "contracts/worker.md",
-      "model_delta": "prompts/models/deepseek-1017.md",
-      "binding": {
-        "model_provider": "venice",
-        "write_agent": "aw-deepseek-worker",
-        "read_agent": "aw-deepseek-reviewer"
-      }
-    },
     "github-copilot|venice/deepseek-v4-1-flash-1017": {
       "id": "copilot-deepseek-1017-worker-v1",
       "core": "prompts/core/worker.md",
@@ -60,20 +47,36 @@
         "read_agent": "aw-reviewer",
         "reasoning_effort": "medium"
       }
+    },
+    "codex|venice-responses/deepseek-v4-1-flash-1214": {
+      "id": "codex-deepseek-1214-worker-v1",
+      "core": "prompts/core/worker.md",
+      "contract": "contracts/worker.md",
+      "model_delta": "prompts/models/deepseek-1214.md",
+      "binding": {
+        "model_provider": "codex-router",
+        "write_agent": "aw-deepseek-worker",
+        "read_agent": "aw-deepseek-reviewer"
+      }
+    },
+    "opencode|venice/deepseek-v4-1-flash-1214": {
+      "id": "opencode-deepseek-1214-worker-v1",
+      "core": "prompts/core/worker.md",
+      "contract": "contracts/worker.md",
+      "model_delta": "prompts/models/deepseek-1214.md",
+      "binding": {
+        "model_provider": "venice",
+        "write_agent": "aw-deepseek-worker",
+        "read_agent": "aw-deepseek-reviewer"
+      }
     }
   },
   "teacher_profiles": {
-    "gpt-6.2-astra": {
-      "id": "astra-teacher-v1",
+    "gpt-6.3-astra": {
+      "id": "astra-63-teacher-v1",
       "core": "prompts/core/teacher.md",
       "contract": "contracts/teacher.md",
-      "model_delta": "prompts/models/gpt-6.2-astra.md"
-    },
-    "opus-5.5": {
-      "id": "opus-teacher-v1",
-      "core": "prompts/core/teacher.md",
-      "contract": "contracts/teacher.md",
-      "model_delta": "prompts/models/opus-5.5.md"
+      "model_delta": "prompts/models/gpt-6.3-astra.md"
     }
   },
   "prompt_profiles": {
@@ -81,49 +84,61 @@
       "overlays": {}
     }
   },
-  "teacher_default": "gpt-6.2-astra",
-  "teacher_explicit_overrides": [
-    "opus-5.5"
-  ],
+  "teacher_default": "gpt-6.3-astra",
   "teacher_bindings": {
     "codex": {
-      "model": "gpt-6.2-astra",
+      "model": "gpt-6.3-astra",
       "model_provider": "openai",
       "native_agent": "aw-teacher",
-      "profile_id": "astra-teacher-v1",
+      "profile_id": "astra-63-teacher-v1",
       "reasoning_effort": "high"
     },
     "opencode": {
-      "model": "openai/gpt-6.2-astra",
+      "model": "openai/gpt-6.3-astra",
       "model_provider": "openai",
       "native_agent": "aw-teacher",
-      "profile_id": "astra-teacher-v1",
+      "profile_id": "astra-63-teacher-v1",
       "reasoning_effort": "high"
-    }
-  },
-  "teacher_override_bindings": {
-    "opus-5.5": {
-      "codex": {
-        "model": "venice-responses/claude-opus-5-5",
-        "model_provider": "codex-router",
-        "native_agent": "aw-teacher",
-        "profile_id": "opus-teacher-v1",
-        "reasoning_effort": "high"
-      },
-      "opencode": {
-        "model": "venice/claude-opus-5-5",
-        "model_provider": "venice",
-        "native_agent": "aw-teacher",
-        "profile_id": "opus-teacher-v1",
-        "reasoning_effort": "high"
-      }
     }
   },
   "measurement": {
     "cheap_models": [
       "gpt-6.1-terra",
       "openai/gpt-6.1-terra",
-      "venice/deepseek-v4-1-flash-1017"
+      "venice/deepseek-v4-1-flash-1017",
+      "venice-responses/deepseek-v4-1-flash-1214",
+      "venice/deepseek-v4-1-flash-1214"
     ]
-  }
+  },
+  "worker_fallback": {
+    "models": {
+      "codex": "gpt-6.1-terra",
+      "opencode": "openai/gpt-6.1-terra"
+    }
+  },
+  "teacher_fallback_bindings": {
+    "codex": {
+      "model": "venice-responses/openai-gpt-63-astra",
+      "model_provider": "codex-router",
+      "native_agent": "aw-venice-teacher",
+      "profile_id": "astra-63-teacher-v1",
+      "reasoning_effort": "high"
+    },
+    "opencode": {
+      "model": "venice/openai-gpt-63-astra",
+      "model_provider": "venice",
+      "native_agent": "aw-venice-teacher",
+      "profile_id": "astra-63-teacher-v1",
+      "reasoning_effort": "high"
+    }
+  },
+  "availability_failures": [
+    "primary-model-unavailable",
+    "primary-spend-limit",
+    "primary-http-429",
+    "primary-http-502",
+    "primary-http-503",
+    "primary-http-504",
+    "provider-outage"
+  ]
 }

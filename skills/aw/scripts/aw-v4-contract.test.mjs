@@ -28,16 +28,16 @@ test("ships frozen worker and teacher contracts", () => {
 
 test("loads one resolved prompt profile under main-agent authority", () => {
   const skill = read("SKILL.md")
-  assert.match(skill, /AW v7/)
+  assert.match(skill, /AW v8/)
   assert.match(skill, /resolve-profile\.mjs/)
   assert.match(skill, /Load only returned\s+components/i)
   assert.match(skill, /Main alone dispatches/i)
-  assert.match(skill, /focused teacher help/i)
+  assert.match(skill, /Astra 6\.3/i)
   assert.match(skill, /DONE.*TEACHER_REQUEST/is)
   assert.doesNotMatch(skill, /HUMAN_REQUEST/)
 })
 
-test("uses AW v7 Hstack defaults and a scoped Animatic threshold", () => {
+test("uses AW v8 Hstack defaults and a scoped Animatic threshold", () => {
   const skill = read("SKILL.md")
   const hstack = read("references/hstack.md")
   const completion = skill.split("## Completion animatic")[1]
@@ -83,8 +83,8 @@ test("routes evidence gaps, human authority, and lean TDD explicitly", () => {
     assert.match(procedure, /verify\.command.*verify\.expected/s)
     assert.match(procedure, /SEAM -> RED -> MINIMAL CHANGE -> GREEN/)
   }
-  assert.match(teacher, /five.*ASK|5.*ASK/i)
-  assert.match(teacher, /seven turns per ASK/i)
+  assert.match(teacher, /two ASK rounds/i)
+  assert.match(teacher, /four teacher replies/i)
   assert.match(teacher, /same teacher thread/i)
   assert.match(teacher, /one ASK repair/i)
   assert.match(teacher, /one evidence repair/i)
@@ -150,7 +150,7 @@ test("binds dedicated native harness profiles without recursive agents", () => {
   assert.match(codex, /explicit native model selection/i)
   assert.match(codex, /prompt profile/i)
   assert.match(codex, /gpt-6\.1-terra/)
-  assert.match(codex, /venice-responses\/claude-opus-5-5/)
+  assert.match(codex, /venice-responses\/openai-gpt-63-astra/)
   const copilot = read("references/runtimes-copilot.md")
   assert.match(copilot, /unresolved.*unknown/is)
   assert.match(copilot, /exclude.*model-specific/is)
@@ -161,16 +161,16 @@ test("binds dedicated native harness profiles without recursive agents", () => {
   assert.doesNotMatch(`${codex}\n${copilot}`, /\bv3\b/)
 })
 
-test("benchmarks resolved v4 component sets including explicit Opus", () => {
+test("benchmarks resolved v8 component sets including Venice fallback", () => {
   const cases = JSON.parse(read("benchmarks/use-cases.json"))
   for (const item of cases.filter((entry) => !["direct", "human"].includes(entry.expected_route))) {
     assert.equal(typeof item.host, "string", item.id)
     assert.ok("expected_profile_id" in item, item.id)
   }
-  const opus = cases.find((item) => item.id === "architecture_opus")
-  assert.equal(opus.teacher_model, "venice-responses/claude-opus-5-5")
-  assert.equal(opus.explicit_model_request, true)
-  assert.equal(opus.expected_profile_id, "opus-teacher-v1")
+  const alternate = cases.find((item) => item.id === "architecture_venice")
+  assert.equal(alternate.expected_model, "venice-responses/openai-gpt-63-astra")
+  assert.equal(alternate.primary_failure, "primary-http-429")
+  assert.equal(alternate.expected_profile_id, "astra-63-teacher-v1")
 
   const benchmark = read("scripts/benchmark.mjs")
   assert.match(benchmark, /resolveSelection/)
@@ -185,15 +185,15 @@ test("routing reserves direct for tiny tasks and delegates non-trivial work by d
   const routing = read("references/routing.md")
   assert.match(skill, /references\/routing\.md/)
   assert.match(skill, /Delegate by default for multi-file discovery,\s+diagnosis, non-trivial implementation, independent verification or review, and\s+two or more useful parallel slices/)
-  assert.match(skill, /Main alone dispatches scoped `aw-worker` or `aw-reviewer` subagents/)
-  assert.match(skill, /up to two ready independent workers concurrently\.\s+Honor explicit concurrency requests up to the host cap/)
+  assert.match(skill, /Main alone dispatches the resolved worker or reviewer/)
+  assert.match(skill, /up to six ready independent workers concurrently\.\s+Honor explicit concurrency requests up to the host cap/)
   const rows = routing.split("\n")
     .filter((line) => line.startsWith("| `"))
     .map((line) => line.split("|").slice(1, 4).map((cell) => cell.trim()))
   const direct = rows.filter(([, , route]) => route === "`direct`")
   assert.equal(direct.length, 1)
   assert.equal(direct[0][0], "`tiny_local`")
-  assert.match(direct[0][1], /tiny single-location edit or immediate read\/check.*one verified step/)
+  assert.match(direct[0][1], /self-contained answer or non-repository check.*one verified step/)
   const directIndex = rows.indexOf(direct[0])
   for (const [id, route] of [
     ["read_only_map", "explore"],
@@ -215,4 +215,27 @@ test("worker handoffs share one contract", () => {
   assert.doesNotMatch(explore, /STATUS \| EVIDENCE|native `explore` subagent/)
   assert.match(read("contracts/teacher.md"), /main agent.*EVIDENCE/is)
   assert.match(read("contracts/worker.md"), /unfinished|unmet/)
+})
+
+test("AW v8 clarifies ambiguous goals and sends even small repository changes through the workhorse", () => {
+  const cases = JSON.parse(read("benchmarks/use-cases.json"))
+  const route = (id) => cases.find((item) => item.id === id)?.expected_route
+  assert.equal(route("unclear_goal"), "human")
+  assert.equal(route("tiny_repo_edit"), "implement")
+  assert.equal(route("tiny_read_only"), "direct")
+  assert.match(read("SKILL.md"), /first prompt.*ask the user one focused.*continue independent discovery/is)
+  const registry = JSON.parse(read("prompts/profiles.json"))
+  for (const profile of Object.values(registry.worker_profiles)) {
+    assert.match(read(profile.core), /repository-wide impact.*both directions.*final snapshot/is)
+    assert.match(read(profile.contract), /each affected.*SUCCESS ID.*missing checks/is)
+  }
+  for (const flow of ["review", "contract-review", "completion-review"]) {
+    assert.doesNotMatch(read(`workflows/${flow}.md`), /`aw-reviewer`/)
+  }
+  for (const profile of Object.values(registry.teacher_profiles)) {
+    const core = read(profile.core)
+    assert.match(core, /disprove.*security.*peak performance.*robustness.*pragmatism.*resource\s+efficiency/is)
+    assert.match(core, /observations from estimates/i)
+    assert.match(read(profile.contract), /decisive evidence.*alternative loses/i)
+  }
 })
