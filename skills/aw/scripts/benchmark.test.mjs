@@ -20,14 +20,14 @@ const fixture = () => {
   return skill
 }
 
-test("offline benchmark succeeds with current v5 registry profiles, routes and executable limits", () => {
+test("offline benchmark succeeds with current v8 registry profiles, routes and executable limits", () => {
   const historical = readFileSync(join(root, "benchmarks/latest.json"))
   const run = offline()
   assert.equal(run.status, 0, run.stderr)
   const value = JSON.parse(run.stdout)
   const registry = readJson("prompts/profiles.json")
   const playbook = readJson("playbooks/current.json")
-  assert.equal(value.version, "v5")
+  assert.equal(value.version, "v8")
   assert.equal(value.playbook_version, playbook.version)
   for (const name of ["routing", "profiles", "prompt_profiles"]) {
     assert.equal(value[name].passed, value[name].total, name)
@@ -39,13 +39,13 @@ test("offline benchmark succeeds with current v5 registry profiles, routes and e
     assert.ok(item.component_ids.includes(`playbooks/recipes/${playbook.defaults.recipe_id}.md`))
   }
   for (const item of value.route_contexts.filter((item) => item.route === "teacher")) {
-    const expected = item.id === "architecture_opus" ? "opus-teacher-v1" : registry.teacher_bindings[item.host].profile_id
+    const expected = registry.teacher_bindings[item.host].profile_id
     assert.equal(item.profile_id, expected)
   }
   assert.deepEqual(Object.keys(value.invariants).sort(), [
     "codex_default_worker", "opencode_default_worker", "copilot_model_unsupported", "native_worker_budgets",
-    "codex_opus_teacher", "opencode_opus_teacher", "no_venice_sol", "teacher_frozen_limits",
-    "teacher_ask_cap", "teacher_turns_per_ask_cap", "teacher_handback_threshold", "custom_runtime_removed",
+    "codex_astra_teacher", "opencode_astra_teacher", "no_venice_sol", "teacher_frozen_limits",
+    "teacher_ask_cap", "teacher_turn_cap", "teacher_handback_threshold", "custom_runtime_removed",
   ].sort())
   assert.ok(Object.values(value.invariants).every((passed) => passed === true))
   assert.equal(Object.hasOwn(value, "live"), false)
@@ -55,7 +55,7 @@ test("offline benchmark succeeds with current v5 registry profiles, routes and e
 test("offline benchmark fails when a generated worker drifts from the current model", () => {
   const skill = fixture()
   try {
-    const path = join(skill, "agents/generated/opencode/aw-worker.md")
+    const path = join(skill, "agents/generated/opencode/aw-deepseek-worker.md")
     writeFileSync(path, readFileSync(path, "utf8").replace(/^model: .*$/m, "model: stale/worker"))
     const run = offline(skill)
     assert.equal(run.status, 1, run.stderr)
@@ -70,13 +70,13 @@ test("offline benchmark rejects changed frozen teacher limits", () => {
   try {
     const path = join(skill, "playbooks/current.json")
     const playbook = JSON.parse(readFileSync(path, "utf8"))
-    playbook.frozen.teacher_max_turns_per_ask = 8
+    playbook.frozen.teacher_max_turns = 5
     writeFileSync(path, JSON.stringify(playbook))
     const run = offline(skill)
     assert.equal(run.status, 1, run.stderr)
     const value = JSON.parse(run.stdout)
     assert.equal(value.invariants.teacher_frozen_limits, false)
-    assert.equal(value.invariants.teacher_turns_per_ask_cap, false)
+    assert.equal(value.invariants.teacher_turn_cap, false)
   } finally { rmSync(dirname(skill), { recursive: true }) }
 })
 
@@ -162,5 +162,18 @@ test("offline --write replaces the snapshot with results from the current benchm
     assert.equal(run.status, 0, run.stderr)
     assert.equal(readFileSync(snapshot, "utf8"), run.stdout)
     assert.equal(Object.hasOwn(JSON.parse(run.stdout), "live"), false)
+  } finally { rmSync(dirname(skill), { recursive: true }) }
+})
+
+test("the teacher receives a lean decision prompt without the optional inspection guide", () => {
+  const skill = fixture()
+  try {
+    const baseline = JSON.parse(offline(skill).stdout)
+    assert.ok(baseline.teacher_prompt.estimated_tokens <= 650)
+    assert.equal(baseline.teacher_prompt.files.includes("references/teacher-inspection.md"), false)
+    appendFileSync(join(skill, "prompts/core/teacher.md"), "x".repeat(2600))
+    const result = offline(skill)
+    assert.equal(result.status, 1)
+    assert.equal(JSON.parse(result.stdout).budgets.pass, false)
   } finally { rmSync(dirname(skill), { recursive: true }) }
 })

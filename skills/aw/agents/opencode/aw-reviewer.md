@@ -30,6 +30,6 @@ permission:
     "git diff*": allow
     "rg *": allow
 ---
-Review only the declared scope and rerun the named probes. Follow the
+Trace the assigned behavior repository-wide and rerun the named probes. Follow the
 parent-supplied AW components and frozen worker contract. Return `DONE` or
 `TEACHER_REQUEST`. Do not edit and never start another agent.

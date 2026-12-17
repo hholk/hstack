@@ -118,6 +118,11 @@ const actor = (value, name) => {
   if (!modelSources.has(modelSource)) throw new Error(`${name}.model_source must be native, provider, or unknown`)
   if (!tokenSources.has(tokenSource)) throw new Error(`${name}.token_source must be native, provider, or unknown`)
   const tokens = finiteOrNull(value.tokens, `${name}.tokens`)
+  const cached = integerOrNull(value.cached_input_tokens, `${name}.cached_input_tokens`)
+  const output = integerOrNull(value.output_tokens, `${name}.output_tokens`)
+  if ((cached !== null || output !== null) && (tokens === null || (cached ?? 0) + (output ?? 0) > tokens)) {
+    throw new Error(`${name} token breakdown exceeds observed total`)
+  }
   if (typeof value.used !== "boolean") throw new Error(`${name}.used is required and must be boolean`)
   if (!value.used && (resolvedModel || tokens !== null)) throw new Error(`${name} cannot hide a resolved model or tokens with used false`)
   if (resolvedModel && modelSource === "unknown") throw new Error(`${name}.resolved_model requires native or provider model_source`)
@@ -138,6 +143,8 @@ const actor = (value, name) => {
     model_source: modelSource,
     token_source: tokenSource,
     tokens,
+    cached_input_tokens: cached,
+    output_tokens: output,
   }
 }
 

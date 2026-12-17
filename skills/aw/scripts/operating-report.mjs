@@ -1,3 +1,5 @@
+import { normalizeTaskClass } from "./run-identity.mjs"
+
 // Each reason corresponds to a condition of operational acceptance.
 const classify = (run) => {
   const q = run.quality
@@ -50,6 +52,16 @@ const summarizeMetrics = (group) => ({ ...group,
 const routeKey = (run) => [run.playbook_version, run.host, run.route, run.actors.worker.resolved_model || "unknown"].join("|")
 const observationKey = (value) => value === true ? "yes" : value === false ? "no" : "unknown"
 
+function observeHint(group, skill, firstPass, rework) {
+  const hint = group.get(skill) ?? { skill, observations: 0, first_pass_yes: 0, first_pass_no: 0,
+    first_pass_unknown: 0, rework_yes: 0, rework_no: 0, rework_unknown: 0 }
+  hint.observations++
+  hint[`first_pass_${observationKey(firstPass)}`]++
+  hint[`rework_${observationKey(rework)}`]++
+  group.set(skill, hint)
+}
+const hintRows = group => [...group.values()].sort((a, b) => a.skill.localeCompare(b.skill))
+
 const evaluateTrial = (runs, trial, statuses) => {
   if (!trial) return null
   const summary = { id: trial.id, status: trial.status, target_cell: trial.target_cell ?? null,
@@ -90,6 +102,7 @@ export const operatingReport = (records, cheapModels, options = {}) => {
   const groups = new Map()
   const routes = new Map()
   const hints = new Map()
+  const hintsByTask = new Map()
   for (const run of runs) {
     const { status, reasons } = classify(run)
     outcomes[status]++
@@ -110,12 +123,13 @@ export const operatingReport = (records, cheapModels, options = {}) => {
     }
 
     for (const { skill, first_pass, rework } of run.skill_hints || []) {
-      const hint = hints.get(skill) || { skill, observations: 0, first_pass_yes: 0, first_pass_no: 0,
-        first_pass_unknown: 0, rework_yes: 0, rework_no: 0, rework_unknown: 0 }
-      hint.observations++
-      hint[`first_pass_${observationKey(first_pass)}`]++
-      hint[`rework_${observationKey(rework)}`]++
-      hints.set(skill, hint)
+      observeHint(hints, skill, first_pass, rework)
+      if (!options.summary) {
+        const key = [routeKey(run), normalizeTaskClass(run.task.class)].join("|")
+        const group = hintsByTask.get(key) ?? new Map()
+        observeHint(group, skill, first_pass, rework)
+        hintsByTask.set(key, group)
+      }
     }
   }
   return {
@@ -137,12 +151,13 @@ export const operatingReport = (records, cheapModels, options = {}) => {
     outcomes,
     unknown_reasons: Object.fromEntries(Object.entries(unknownReasons).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))),
     ...(options.summary ? {} : {
+      skill_hints_by_task: Object.fromEntries([...hintsByTask].map(([key, group]) => [key, hintRows(group)])),
       groups: [...groups.values()].map(summarizeMetrics),
       route_rollups: Object.fromEntries([...routes].map(([key, group]) => [key, {
         ...summarizeMetrics(group), meets_min_runs: group.runs >= (options.minimumObservedRuns ?? 3),
       }])),
     }),
-    skill_hints: [...hints.values()].sort((left, right) => left.skill.localeCompare(right.skill)),
+    skill_hints: hintRows(hints),
     active_trial: evaluateTrial(runs, options.activeTrial, statuses),
   }
 }

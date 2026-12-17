@@ -43,7 +43,8 @@ export const codexTurnUsage = (path, sessionID, turnID, child = false) => {
         const usage = payload.turn_token_usage
         if (count(usage?.total_tokens) === null) return null
         if (child && payload.thread_token_usage?.total_tokens !== usage.total_tokens) return null
-        receipt = { total: usage.total_tokens, input: count(usage.input_tokens), output: count(usage.output_tokens) }
+        receipt = { total: usage.total_tokens, input: count(usage.input_tokens), output: count(usage.output_tokens),
+          cached: count(usage.cached_input_tokens) }
         continue
       }
       if (receipt && /"type":"response_item","payload":\{"type":"message"/.test(header)) {

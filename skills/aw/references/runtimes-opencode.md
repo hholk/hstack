@@ -4,17 +4,16 @@ Dedicated AW profiles are the default. Native `task` has no model override.
 
 | Route | subagent_type | Model |
 |---|---|---|
-| GUI/computer-use | `aw-deepseek-worker` | pinned `venice/deepseek-v4-1-flash-1017` |
-| fix, implement | `aw-worker` | `openai/gpt-6.1-terra#medium` |
-| explore, diagnose, review, compare | `aw-reviewer` | `openai/gpt-6.1-terra#medium` |
-| teacher | `aw-teacher` | `openai/gpt-6.2-astra` (or `venice/claude-opus-5-5` when Venice has credits) |
+| fix, implement, computer-use | `aw-deepseek-worker` | `venice/deepseek-v4-1-flash-1214` |
+| explore, diagnose, review, compare | `aw-deepseek-reviewer` | `venice/deepseek-v4-1-flash-1214` |
+| fallback, write / read | `aw-worker` / `aw-reviewer` | `openai/gpt-6.1-terra#medium` |
+| teacher | `aw-teacher` | `openai/gpt-6.3-astra#high` |
+| [teacher fallback](teacher.md#spend-and-availability) | `aw-venice-teacher` | `venice/openai-gpt-63-astra#high` |
 
 Workers deny recursive task calls and explicitly allow both MCP namespaces.
 Teacher denies all tools and uses `steps: 2`; `steps: 1` makes OpenCode send a
 prefilled assistant turn that the Venice teacher model rejects. Generated workers use the playbook default `steps: 125`.
 The selected cell may require an earlier handback; the cap is not completion.
-The `computer-use` route is pinned by `prompts/profiles.json`; an explicit
-different model is rejected by the resolver.
 Resume through `task_id` with new evidence only. Main validates n/N checks.
 
 From the absolute skill directory:
@@ -36,15 +35,13 @@ Teacher: `--role teacher --route teacher`. Load returned components once.
 Use metadata from the first actual worker execution per unchanged session/profile
 to establish
 `providerID`/`modelID` = `openai`/`gpt-6.1-terra` with variant `medium`,
-`venice`/`deepseek-v4-1-flash-1017` for the pinned computer-use worker, or
-`openai`/`gpt-6.2-astra` (`venice`/`claude-opus-5-5` when Venice has credits). Config and self-identification are not proof.
+`venice`/`deepseek-v4-1-flash-1214` for default workers, or
+`openai`/`gpt-6.3-astra` or `venice`/`openai-gpt-63-astra` with variant `high` for the selected teacher. Config and self-identification are not proof.
 On mismatch, missing metadata or missing agent, stop. Never use stale cached
 profiles or substitute general/explore. For installation/reload failures only,
 read [setup](setup.md). Record prompt-free telemetry; no benchmark per task.
 
 Host capabilities and T3 provider delegation are declared in [policy v5](policy-v5.md).
 
-Terra workers select the native OpenAI/Codex provider and the `medium` model variant.
-The resolver returns the base model plus `reasoning_effort: medium`; generated
-profiles select `openai/gpt-6.1-terra#medium`. No Luna fallback remains. On provider
-failure, report `BLOCKED_ENVIRONMENT` and preserve the requested model.
+Follow [worker fallback](routing.md#worker-fallback) for a confirmed outage.
+The fallback resolver returns the base Terra model and `reasoning_effort: medium`.

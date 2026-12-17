@@ -13,6 +13,10 @@ test("committed profiles match registry models and effective policy generation",
       const rendered = renderTemplate(read(`${directory}/${file}`), { host, role })
       assert.equal(read(`generated/${directory}/${file}`), rendered, `regenerate ${directory}/${file}`)
       assert.doesNotMatch(rendered, /\{\{[a-z_]+\}\}/)
+      if (role === "teacher") {
+        const fallback = renderTemplate(read(`${directory}/${file}`), { host, role: "venice-teacher" })
+        assert.equal(read(`generated/${directory}/${file.replace("aw-teacher", "aw-venice-teacher")}`), fallback)
+      }
       if (directory === "opencode" && role === "worker") {
         assert.match(rendered, new RegExp(`steps: ${effectivePolicy({ host }).worker_step_budget}`))
       }

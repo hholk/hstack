@@ -1,7 +1,7 @@
 # Completion review
 
 Main resolves with `--role worker --route review` and dispatches a fresh
-read-only `aw-reviewer` after integration, with only the original request, later
+read-only worker from the resolved binding after integration, with only the original request, later
 accepted decisions, applicable constraints, workspace, observed snapshot and a
 narrow behavior VERIFY command. Read applicable AGENTS.md.
 Keep prior mission criteria, plans, worker reports, validation reports and closure
@@ -14,8 +14,11 @@ Inspect the actual artifact under two lenses from `h-code-review`:
 - **Spec** checks the user's requested behavior and later accepted decisions,
   including relevant flows, persistence, setup and edge cases.
 
-Trace each finding to its source. Apply the counterprobe from `blast-radius`
-when a changed seam can affect a caller or side effect. Identify the assumption
+Reconstruct repository-wide impact independently. Reconcile all affected
+paths against the integrated artifact, including unchanged consumers and
+alternate implementations. Mark unverified paths unknown. Trace each finding
+to its source. When a changed seam can affect a caller or side effect,
+identify the assumption
 that keeps that path safe and run the smallest authorized check that could
 falsify it. Record the command and observed result. Keep missing executable
 evidence unknown and respect access limits and hidden holdouts. One read-only

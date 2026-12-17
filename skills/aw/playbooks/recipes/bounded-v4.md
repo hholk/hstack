@@ -21,4 +21,5 @@ is an environment blocker and does not count as a technical hypothesis.
 Return the worker contract concisely; include enough evidence to preserve every
 unfinished item. DONE ends a turn, not acceptance. A user-forbidden verification
 is explicitly NOT_RUN with its reason, never a fabricated exit code or PASS.
-Main can take over a hard slice without exhausting repeated cheap-model attempts.
+Before a material choice, return TEACHER_REQUEST. Test the decision against the
+strongest counterexample before reporting DONE.

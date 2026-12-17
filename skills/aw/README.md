@@ -1,13 +1,31 @@
-# AW v7 · Hstack-coupled operating learning
+# AW v8 · Astra decisions, workhorse execution
 
 AW is a native subagent supervision skill for Codex and OpenCode, including
 T3 provider delegation backed by either host. Invoke it with `$aw` or `/aw`.
-AW delegates non-trivial discovery, diagnosis, implementation and independent
-verification to scoped workers or reviewers by default. The main agent owns
-routing, integration and verified acceptance.
+If the initial request leaves materially different goals open, main asks one
+focused question and continues independent discovery. Every repo task uses a
+workhorse to trace impact across the repository. Systemic changes require
+evidence for each affected path and a final check for missed consumers.
 
-AW v7 selects Hstack references by task, prefers curated Poteto core, and
-supports reviewed project lessons and structured skill hints. Operating learning
+Astra 6.3 challenges assumptions and compares security, peak performance,
+robustness, pragmatism and resource efficiency before consequential choices.
+The workhorse measures, implements and verifies. Main owns integration and
+acceptance. See the [decision loop](references/teacher.md).
+
+The goal is **99.9% of Astra 6.3 quality** with a planning target of **4,500
+Astra tokens per task excluding confirmed cache reads**. This soft target
+never prevents an essential decision. Compare blind, identical
+task/snapshot/check pairs against full Astra 6.3. Report the fraction of
+Astra-passing cases AW also passes, sample size, uncertainty, regressions,
+unknowns and spend. A critical regression blocks promotion. Offline routing
+tests cannot establish parity. Use `node scripts/usage.mjs teacher` to see
+gross totals, cache reads, new input, output and gaps. Keeping the current main on Astra can exceed the
+target even with zero teacher calls.
+
+AW v8 discovers installed Hstack methods from route, task class and short
+observations (e.g. `--signals SKILL.md` or `--signals ui-race,async-flags`).
+It returns up to two eligible worker suggestions and skips manual-only skills.
+The workhorse applies the useful checks and reports evidence per criterion. Operating learning
 uses route rollups, recorded hint outcomes and one reversible active trial.
 Use [Hstack guidance](references/hstack.md) for selection and
 [operating learning](references/operating-learning.md) for evidence and trials.
@@ -84,10 +102,10 @@ The first matching route wins:
 
 | Situation | Route |
 | --- | --- |
-| Authorization or a material user choice is missing | `human` |
+| The goal, authorization or a material user choice needs clarification | `human` |
+| A material technical choice is ready for decision | `teacher` |
 | Live GUI or device interaction is required | `computer-use` |
-| Tiny single-location edit or immediate read/check main can finish and verify in one quick step | `direct` |
-| A decisive technical question remains after a useful probe | `teacher` |
+| Self-contained answer or one-step check outside a repository | `direct` |
 | A completed change needs independent evidence | `review` |
 | Root cause is proven | `fix` |
 | Desired state and verification are known | `implement` |
@@ -102,10 +120,9 @@ The authoritative table and load paths are in
 | Role | Purpose | Model |
 | --- | --- | --- |
 | Main agent | Owns the objective, integration, and acceptance | Host default |
-| Worker / Reviewer on Codex | Bounded implementation or read-only investigation | Native Terra (low) |
-| Worker / Reviewer on OpenCode | Bounded implementation or read-only investigation | Terra (low) |
-| Computer-use on Codex / OpenCode | Bounded GUI operation | Terra (low) / DeepSeek 1017 |
-| Teacher | Advisory decision support, no tools | Opus 5.5 |
+| Worker / Reviewer on Codex and OpenCode | Implementation, investigation, review and GUI | Venice DeepSeek V4.1 Flash 1214 |
+| Worker fallback | Confirmed availability failures on unpinned routes | Terra medium |
+| Teacher | Material technical decisions, no tools | Codex Astra 6.3, then Venice Astra 6.3 on confirmed unavailability |
 
 Install through Hstack for Poteto and curated Animatic. AW uses Animatic for
 reviewed work, user-visible UI changes, PR deliverables and explicit requests.
@@ -116,7 +133,7 @@ Cheap-model token share is descriptive.
 Exact host bindings and confirmed-failure fallback rules are defined in
 `prompts/profiles.json` and the corresponding runtime reference.
 
-Main alone dispatches or resumes agents. The default is up to two independent
+Main alone dispatches or resumes agents. The default is up to six independent
 workers at once. Explicit concurrency requests can go up to the host cap.
 Writers have unique file ownership. Parallel writers use isolated worktrees and
 a separate integration check.

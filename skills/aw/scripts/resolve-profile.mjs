@@ -3,10 +3,11 @@ import { closeSync, constants, existsSync, fstatSync, openSync, readFileSync, re
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { effectivePolicy, hostCapabilities, validateActorProvenance } from "./effective-policy.mjs"
-import { assessTeacherInspection } from "./teacher-state.mjs"
+import { assessTeacherInspection, astraBudget } from "./teacher-state.mjs"
 import { selectReviewedLessons } from "./learning-policy.mjs"
 import { writeSelectionReceipt } from "./selection-receipt.mjs"
 import { normalizeTaskClass, resolveTaskIdentity } from "./run-identity.mjs"
+import { discoverSkills } from "./skill-discovery.mjs"
 import { resolveRunBinding } from "./run-context.mjs"
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
@@ -23,29 +24,6 @@ const potetoStyleReference = () => {
   const full = join(skillDirectory, "poteto-mode/SKILL.md")
   const exists = existsSync(full)
   return { path: full, mode: exists ? "full" : "missing", exists }
-}
-
-const skillRecommendations = [
-  [["diagnose", "diagnosis"], "diagnosing-bugs", "engineering/diagnosing-bugs", "Trace a symptom to its cause before changing code."],
-  [["review"], "h-code-review", "engineering/h-code-review", "Check the change against repository standards and the request."],
-  [["ui"], "design-taste-frontend", "taste-skill", "Check the design in the browser."],
-  [["typescript"], "typescript-best-practices", "typescript-best-practices", "Apply TypeScript conventions to the affected code."],
-  [["fix", "bugfix", "tdd"], "tdd", "tdd", "Use a focused failing behavior check when one is available."],
-  [["release", "pr"], "pr", "engineering/pr", "Summarize externally visible changes and verification for reviewers."],
-  [["research", "explore"], "research", "engineering/research", "Verify findings against primary sources."],
-  [["architecture", "refactor", "blast-radius"], "blast-radius", "blast-radius", "Verify affected callers and boundaries."],
-  [["repeat-error"], "correct", "correct", "Find a way to prevent the recurring mistake."],
-  [["retry"], "principle-make-operations-idempotent", "principle-make-operations-idempotent", "Check that retries converge after partial work."],
-  [["repeat-hypothesis"], "principle-attack-the-premise", "principle-attack-the-premise", "Test the shared premise before retrying a failed hypothesis."],
-]
-
-const recommendedSkills = ({ route, signals }, taskClass) => {
-  const tags = new Set([route, taskClass, ...(Array.isArray(signals) ? signals : [])])
-  return skillRecommendations.filter(([triggers]) => triggers.some((tag) => tags.has(tag)))
-    .map(([, name, directory, reason]) => {
-      const path = join(skillDirectory, directory, "SKILL.md")
-      return { name, path, exists: existsSync(path), reason }
-    })
 }
 
 const assertComponents = (components) => {
@@ -77,7 +55,9 @@ export const resolveSelection = (input, overrides = {}) => {
   const canonicalTaskClass = normalizeTaskClass(taskClass)
   const skillReferences = {
     canonical_task_class: canonicalTaskClass,
-    recommended_hstack_skills: recommendedSkills(input, canonicalTaskClass),
+    recommended_hstack_skills: input.role === "worker" ? discoverSkills(skillDirectory, {
+      route: input.route, taskClass: canonicalTaskClass === "research" ? taskClass : canonicalTaskClass, signals: input.signals,
+    }) : [],
     poteto_style_reference: potetoStyleReference(),
   }
   const modelCapability = (model) => ({ status: "unverified", model, provider_host: profileHost, reason: "CONFIGURATION_ONLY" })
@@ -87,20 +67,26 @@ export const resolveSelection = (input, overrides = {}) => {
     if (input.route !== "teacher") throw new Error(`unknown route for teacher: ${input.route}`)
     const defaultBinding = own(registry.teacher_bindings, profileHost)
     if (!defaultBinding) throw new Error(`unsupported teacher host: ${input.host}`)
-    let model = registry.teacher_default
-    let binding = defaultBinding
-    if (input.model && ![registry.teacher_default, defaultBinding.model].includes(input.model)) {
-      const overrideKey = (registry.teacher_explicit_overrides || []).find((key) => {
-        const candidate = own(own(registry.teacher_override_bindings, key), profileHost)
-        return key === input.model || candidate?.model === input.model
-      })
-      const overrideBinding = overrideKey ? own(own(registry.teacher_override_bindings, overrideKey), profileHost) : undefined
-      if (!overrideKey || !overrideBinding) throw new Error(`unsupported teacher model: ${input.model}`)
-      model = overrideKey
-      binding = overrideBinding
+    const alternate = own(registry.teacher_fallback_bindings, profileHost)
+    const profile = own(registry.teacher_profiles, registry.teacher_default)
+    if (!profile || playbook.frozen.teacher_default !== registry.teacher_default ||
+        ![defaultBinding, alternate].every((item) => item?.model && item.model_provider &&
+          item.native_agent && item.profile_id === profile.id && item.reasoning_effort) ||
+        alternate.native_agent === defaultBinding.native_agent || alternate.model === defaultBinding.model) {
+      throw new Error(`inconsistent teacher binding: ${profileHost}`)
     }
-    const profile = Object.values(registry.teacher_profiles || {}).find((item) => item.id === binding.profile_id)
-    if (!profile || own(registry.teacher_profiles, model)?.id !== profile.id) throw new Error(`inconsistent teacher binding: ${profileHost}`)
+    const eligible = !input.model && !input.explicitModelRequest
+    const switching = input.primaryFailure !== undefined
+    if (switching && (!eligible || !registry.availability_failures.includes(input.primaryFailure))) {
+      throw new Error("fallback blocked: requires an unpinned default teacher and a confirmed availability failure")
+    }
+    if (input.model && ![registry.teacher_default, defaultBinding.model, alternate.model].includes(input.model)) {
+      throw new Error(`unsupported teacher model: ${input.model}`)
+    }
+    const binding = switching || input.model === alternate.model ? alternate : defaultBinding
+    if (input.actors?.teacher.used && input.actors.teacher.resolved_model !== binding.model) {
+      throw new Error("observed teacher model must match the selected teacher model")
+    }
     const policy = effectivePolicy(input, { playbook })
     const promptProfile = resolvePromptProfile({ ...input, promptProfileID: policy.prompt_profile_id }, registry, playbook, profile)
     const components = [profile.core, profile.contract, profile.model_delta, promptProfile.overlay,
@@ -114,6 +100,8 @@ export const resolveSelection = (input, overrides = {}) => {
       role: input.role,
       route: input.route,
       ...binding,
+      ...(switching ? { primary_model: defaultBinding.model, fallback_reason: input.primaryFailure }
+        : eligible ? { fallback: { model: alternate.model, reasons: registry.availability_failures } } : {}),
       ...skillReferences,
       model_capability: modelCapability(binding.model),
       profile_id: profile.id,
@@ -122,8 +110,9 @@ export const resolveSelection = (input, overrides = {}) => {
       effective_policy: policy,
       components,
       teacher: {
+        astra: astraBudget(playbook.frozen.astra_token_target, input.astraSpent, input.astraCached, input.complexity),
         max_asks: playbook.frozen.teacher_max_asks,
-        max_turns_per_ask: playbook.frozen.teacher_max_turns_per_ask,
+        max_turns: playbook.frozen.teacher_max_turns,
         ...(assessment ? { inspection: {
           status: assessment.eligible ? "UNSUPPORTED_HOST" : "INELIGIBLE",
           reason: assessment.eligible ? "UNSUPPORTED_HOST" : assessment.reason,
@@ -139,8 +128,20 @@ export const resolveSelection = (input, overrides = {}) => {
   if (routeModel && input.model && input.model !== routeModel) {
     throw new Error(`route ${input.route} requires worker model: ${routeModel}`)
   }
-  const model = routeModel || input.model || own(registry.worker_defaults, profileHost)
-  if (input.primaryFailure !== undefined) throw new Error("fallback blocked: no fallback policy for host")
+  const primary = routeModel || input.model || own(registry.worker_defaults, profileHost)
+  const fallback = registry.worker_fallback
+  const alternate = own(fallback?.models, profileHost)
+  const eligible = primary && !input.model && !input.explicitModelRequest && !routeModel &&
+    alternate && alternate !== primary && Array.isArray(registry.availability_failures)
+  const switching = input.primaryFailure !== undefined
+  if (switching && (!eligible || !registry.availability_failures.includes(input.primaryFailure))) {
+    throw new Error("fallback blocked: requires an unpinned default worker and a confirmed availability failure")
+  }
+  const primaryProfile = own(registry.worker_profiles, `${profileHost}|${primary}`)
+  if (switching && (!primaryProfile?.id || primaryProfile.retired || primaryProfile.unsupported_reason)) {
+    throw new Error("fallback blocked: invalid primary profile")
+  }
+  const model = switching ? alternate : primary
   if (!model) throw new Error(`missing default worker model: ${input.host}`)
   const profile = own(registry.worker_profiles, `${profileHost}|${model}`)
   if (!profile) throw new Error(`unknown worker profile: ${input.host}|${model}`)
@@ -183,6 +184,8 @@ export const resolveSelection = (input, overrides = {}) => {
     complexity: input.complexity || null,
     task_identity: taskIdentity,
     model,
+    ...(switching ? { primary_model: primary, primary_profile_id: primaryProfile.id, fallback_reason: input.primaryFailure }
+      : eligible ? { fallback: { model: alternate, reasons: registry.availability_failures } } : {}),
     model_capability: modelCapability(model),
     model_provider: profile.binding.model_provider,
     ...(profile.binding.reasoning_effort ? { reasoning_effort: profile.binding.reasoning_effort } : {}),
@@ -230,6 +233,12 @@ const readBoundedJson = (path, maxBytes) => {
 
 if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
+    const tokenCount = (flag) => {
+      const raw = arg(flag)
+      if (raw === undefined) return undefined
+      if (!/^\d+$/.test(raw)) throw new Error(`invalid Astra token count for ${flag}`)
+      return Number(raw)
+    }
     const actorsPath = arg("--actors")
     const legacyLessonsPath = arg("--lessons")
     const explicitLessonsPath = arg("--project-lessons")
@@ -269,6 +278,8 @@ if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[
       promptProfileID: arg("--prompt-profile-id"),
       explicitModelRequest: process.argv.includes("--explicit-model-request"),
       primaryFailure: arg("--primary-failure"),
+      astraSpent: tokenCount("--astra-spent"),
+      astraCached: tokenCount("--astra-cached"),
     }, playbookPath ? { playbook: readBoundedJson(playbookPath, 1048576) } : {})
     const { runID, context } = resolveRunBinding({ token: arg("--run-context"), runIDs: [arg("--run-id")],
       profileHost: value.provider_host, playbookVersion: value.effective_policy.playbook_version })

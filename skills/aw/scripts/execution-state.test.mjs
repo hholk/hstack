@@ -122,7 +122,8 @@ test("authority asks once, waits on the stable id, and reuses the exact answered
   }
 })
 
-const worker = (id, path) => ({ id, task_id: "task-a", objective_revision: "objective-2", independent: true, can_delegate: false, write_paths: [path], worktree_id: `tree-${id}`, isolated: true, writable: true, worktree_ready: true })
+const worker = (id, path) => ({ id, objective: "Check " + path, verify_command: "node --test " + path, expected: "All cases pass",
+  task_id: "task-a", objective_revision: "objective-2", independent: true, can_delegate: false, write_paths: [path], worktree_id: `tree-${id}`, isolated: true, writable: true, worktree_ready: true })
 const dispatch = (changes = {}) => assessDispatch({ brief, purpose: "work", workers: [worker("a", "src/a"), worker("b", "src/b")], integration: { owner: "main", verify_command: "npm test" }, ...changes })
 test("parallel dispatch requires independent unique owners and prepared isolated writable worktrees", () => {
   assert.equal(dispatch().allowed, true)
@@ -133,7 +134,18 @@ test("parallel dispatch requires independent unique owners and prepared isolated
   assert.equal(dispatch({ parent_role: "worker" }).reason, "MAIN_DISPATCH_ONLY")
   assert.equal(dispatch({ dispatched_ids: ["a"] }).reason, "DUPLICATE_DISPATCH")
   assert.equal(dispatch({ integration: undefined }).reason, "INTEGRATION_PLAN_REQUIRED")
-  assert.equal(dispatch({ active_workers: [worker("c", "src/c")] }).reason, "AT_MOST_TWO_UNIQUE_WORKERS")
+  const workers = Array.from("abcdef", (id) => worker(id, "src/" + id))
+  assert.equal(dispatch({ workers }).allowed, true)
+  assert.equal(dispatch({ workers, host_cap: 5 }).reason, "WORKER_LIMIT_EXCEEDED")
+  const active_workers = [worker("g", "src/g")]
+  assert.equal(dispatch({ workers, active_workers }).reason, "WORKER_LIMIT_EXCEEDED")
+  assert.equal(dispatch({ workers, active_workers, host_cap: 8, requested_concurrency: 7 }).allowed, true)
+  assert.equal(dispatch({ requested_concurrency: 1 }).allowed, false)
+  assert.equal(dispatch({ host_cap: 0 }).allowed, false)
+  for (const key of ["objective", "verify_command", "expected"]) {
+    assert.equal(dispatch({ workers: [{ ...workers[0], [key]: " " }] }).reason, "WORKER_BRIEF_REQUIRED")
+  }
+  assert.equal(dispatch({ workers: [workers[0], { ...workers[1], objective: " CHECK src/a " }] }).reason, "DUPLICATE_WORKER_OBJECTIVE")
   assert.equal(dispatch({ workers: [worker("b", "src/b")], active_workers: [worker("a", "src/a")], dispatched_ids: ["a"] }).allowed, true)
 })
 

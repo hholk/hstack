@@ -345,6 +345,11 @@ test("operating reports roll up fragmented cells and evaluate dated trials", () 
   assert.equal(report.route_rollups[`${recipe}|codex|diagnose|worker`].meets_min_runs, false)
   assert.deepEqual(report.skill_hints, [{ skill: "review", observations: 3, first_pass_yes: 1, first_pass_no: 1,
     first_pass_unknown: 1, rework_yes: 1, rework_no: 1, rework_unknown: 1 }])
+  const byTask = report.skill_hints_by_task
+  assert.equal(byTask[`${rollupKey}|bugfix`][0].observations, 2)
+  assert.equal(byTask[`${rollupKey}|bugfix`][0].rework_yes, 1)
+  assert.equal(byTask[`${rollupKey}|diagnosis`][0].first_pass_unknown, 1)
+  assert.equal(operatingReport(records, [], { summary: true }).skill_hints_by_task, undefined)
   assert.deepEqual(report.active_trial, { id: "trial-a", status: "active", target_cell: null,
     started_at: activeTrial.started_at, observed_runs: 3, trial_run_limit: 10, accepted: 1, failed: 1, unknown: 1, decision_due: true })
   const cellTrial = { ...activeTrial, target_cell: unknown.cell_id, target_route: undefined, trial_run_limit: 1 }
@@ -373,8 +378,31 @@ test("doctor reports store exclusions and coverage without echoing payloads or c
   assert.deepEqual(report.files["runs.jsonl"], { valid: 2, excluded: { "invalid-json": 1, "legacy-schema": 1,
     "foreign-monitor": 1, "foreign-kind": 1, "unsupported-schema": 1, "invalid-run": 1 } })
   assert.deepEqual(report.files["attestations.jsonl"], { valid: 1, excluded: { "invalid-json": 1, "invalid-attestation": 1, "legacy-schema": 1 } })
-  assert.deepEqual(report.attestation_coverage, { v6: { runs: 1, attested: 0 }, v7: { runs: 1, attested: 1 } })
+  assert.deepEqual(report.attestation_coverage, { v6: { runs: 1, attested: 0 }, v7: { runs: 1, attested: 1 }, v8: { runs: 0, attested: 0 } })
   assert.deepEqual(report.token_coverage, { runs: 2, any_observed: 2, complete: 1, main: 2, worker: 1, teacher: 0 })
   assert.equal(report.active_trial, null)
   assert.deepEqual([runsPath, attestationsPath].map((path) => readFileSync(path, "utf8")), original)
+})
+
+test("teacher report counts Astra main and Venice teacher together and keeps missing usage unknown", (t) => {
+  const stateDir = mkdtempSync(join(tmpdir(), "aw-astra-"))
+  t.after(() => rmSync(stateDir, { recursive: true, force: true }))
+  for (const id of ["known", "unknown", "no-cache-data"]) {
+    const item = run({ runID: id, recipe: "acceptance-routing-v8", taskID: id, mainTokens: 25,
+      teacher: [{ turn: 1, response_type: "FINAL", actionable: true }] })
+    item.actors.main.requested_model = item.actors.main.resolved_model = "gpt-6.3-astra"
+    item.actors.teacher.requested_model = item.actors.teacher.resolved_model = "venice/openai-gpt-63-astra"
+    item.actors.teacher.tokens = id === "unknown" ? null : 7990
+    item.actors.main.cached_input_tokens = 10
+    item.actors.main.output_tokens = 5
+    if (id === "known") Object.assign(item.actors.teacher, { cached_input_tokens: 4000, output_tokens: 1000 })
+    if (id === "unknown") item.actors.teacher.token_source = "unknown"
+    appendRun(item, stateDir)
+  }
+  const result = spawnSync(process.execPath, [usageScript, "teacher"], { encoding: "utf8", env: { ...process.env, AW_STATE_DIR: stateDir } })
+  assert.equal(result.status, 0, result.stderr)
+  assert.deepEqual(JSON.parse(result.stdout).astra, { playbook: "acceptance-routing-v8", target: 4500,
+    observed: 2, unknown: 1, over_target: 0, average_tokens: 8015, cache_observed: 1,
+    average_cached_input: 4010, average_non_cached: 4005, breakdown_observed: 1,
+    average_new_input: 3000, average_output: 1005 })
 })

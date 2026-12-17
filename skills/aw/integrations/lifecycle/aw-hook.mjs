@@ -11,6 +11,8 @@ import { closeRunContext, createRunContext, readRunContext } from "../../scripts
 
 const modulePath = fileURLToPath(import.meta.url)
 const defaultPlaybookPath = fileURLToPath(new URL("../../playbooks/current.json", import.meta.url))
+const profiles = JSON.parse(readFileSync(new URL("../../prompts/profiles.json", import.meta.url), "utf8"))
+const teacherModels = new Set([profiles.teacher_bindings.codex.model, profiles.teacher_fallback_bindings.codex.model])
 const supportedHosts = new Set(["codex", "github-copilot"])
 const actionTools = new Set(["bash", "shell", "edit", "write", "apply_patch", "create", "Bash", "Edit", "Write"])
 const delegationTools = new Set(["spawn_agent", "delegate_task", "agent", "task"])
@@ -59,18 +61,21 @@ const nativeUsage = (event) => {
     const output = tokenCount(usage?.output_tokens ?? usage?.outputTokens)
     const total = tokenCount(usage?.total_tokens ?? usage?.totalTokens ?? usage)
       ?? (input !== null && output !== null ? tokenCount(input + output) : null)
-    if (total !== null) return { total, input, output }
+    const cached = tokenCount(usage?.cached_input_tokens ?? usage?.input_tokens_details?.cached_tokens ?? usage?.cachedInputTokens)
+    if (total !== null) return { total, input, output, cached }
   }
   return null
 }
-const actor = ({ used, requested, resolved, tokens = null, fallbackReason = null }) => ({
+const actor = ({ used, requested, resolved, usage, fallbackReason = null }) => ({
   used,
   requested_model: requested || null,
   resolved_model: resolved || null,
   fallback_reason: requested && resolved && requested !== resolved ? fallbackReason || "unapproved-runtime-mismatch" : null,
   model_source: resolved ? "native" : "unknown",
-  token_source: tokens === null ? "unknown" : "native",
-  tokens,
+  token_source: usage?.total == null ? "unknown" : "native",
+  tokens: usage?.total ?? null,
+  cached_input_tokens: usage?.cached ?? null,
+  output_tokens: usage?.output ?? null,
 })
 const childRef = (value) => {
   const id = value?.agent_id || value?.agentId || value?.child_id || value?.childId || value?.threadId || value?.taskId
@@ -88,7 +93,7 @@ const childEvent = (event, atMs, phase) => {
   if (phase === "tool" && (result?.error || result?.resultType === "failure" || result?.result_type === "failure")) return null
   const model = cleanModel(result?.model)
   return {
-    type: childRole(result) === "teacher" || childRole(input) === "teacher" || /gpt-5\.6-sol$/.test(model || "") ? "teacher" : "worker",
+    type: childRole(result) === "teacher" || childRole(input) === "teacher" || teacherModels.has(model) || teacherModels.has(input?.target?.model) ? "teacher" : "worker",
     child_phase: phase,
     child_ref: childRef(result) || childRef(event),
     at_ms: atMs,
@@ -115,8 +120,11 @@ const collectChildren = (events) => {
   }
   return children
 }
-const childTokens = (children) => children.length && children.every((child) => child.usage)
-  ? tokenCount(children.reduce((sum, child) => sum + child.usage.total, 0)) : null
+const childUsage = (children) => {
+  const sum = (field) => children.length && children.every((child) => child.usage?.[field] != null)
+    ? tokenCount(children.reduce((total, child) => total + child.usage[field], 0)) : null
+  return { total: sum("total"), cached: sum("cached"), output: sum("output") }
+}
 const blankQuality = {
   verify_id: null,
   verify_exit_code: null,
@@ -262,10 +270,11 @@ export const handleHook = (host, event, options = {}) => {
       duplicate_context_tokens: null,
     },
     actors: {
-      main: actor({ used: true, requested: mainModel, resolved: mainModel, tokens: (nativeUsage(event) ??
-        (host === "codex" && name === "Stop" ? codexTurnUsage(event.transcript_path, id, turnID) : null))?.total ?? null }),
-      worker: actor({ used: workers.length > 0, requested: selected?.requested_worker_model || null, resolved: workerModel, tokens: childTokens(workers) }),
-      teacher: actor({ used: teachers.length > 0, requested: teacherModel, resolved: teacherModel, tokens: childTokens(teachers) }),
+      main: actor({ used: true, requested: mainModel, resolved: mainModel, usage: nativeUsage(event) ??
+        (host === "codex" && name === "Stop" ? codexTurnUsage(event.transcript_path, id, turnID) : null) }),
+      worker: actor({ used: workers.length > 0, requested: selected?.requested_worker_model || null, resolved: workerModel,
+        fallbackReason: selected?.fallback_model && selected.fallback_model === workerModel ? selected.fallback_reason : null, usage: childUsage(workers) }),
+      teacher: actor({ used: teachers.length > 0, requested: teacherModel, resolved: teacherModel, usage: childUsage(teachers) }),
     },
     quality: { ...blankQuality, policy_provenance_complete: policy.complete },
     work: {

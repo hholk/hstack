@@ -256,7 +256,8 @@ export const resolveAuthority = ({ task_id, objective_revision, decision_id, sco
   return decision(false, "HUMAN_DECISION_REQUIRED", { action: answer ? "WAIT" : "ASK_ONCE", decision_id: answer?.decision_id ?? decision_id })
 }
 
-export const assessDispatch = ({ brief, contract_review, builder_ids = [], purpose, workers = [], active_workers = [], dispatched_ids = [], parent_role = "main", integration } = {}) => {
+export const assessDispatch = ({ brief, contract_review, builder_ids = [], purpose, workers = [], active_workers = [], dispatched_ids = [], parent_role = "main", integration,
+  host_cap = 6, requested_concurrency = 6 } = {}) => {
   if (parent_role !== "main") return decision(false, "MAIN_DISPATCH_ONLY")
   const valid = validateTaskBrief(brief)
   if (!valid.allowed) return valid
@@ -264,8 +265,13 @@ export const assessDispatch = ({ brief, contract_review, builder_ids = [], purpo
   if (!["work", "contract_review", "completion_review"].includes(purpose)) return decision(false, "DISPATCH_PURPOSE_REQUIRED")
   if (!Array.isArray(builder_ids) || !builder_ids.every(text)) return decision(false, "BUILDER_IDENTITIES_REQUIRED")
   if (!Array.isArray(workers) || workers.length === 0 || !Array.isArray(active_workers) ||
-      workers.length + active_workers.length > 2 || !Array.isArray(dispatched_ids) ||
-      !unique([...workers, ...active_workers].map((worker) => worker?.id))) return decision(false, "AT_MOST_TWO_UNIQUE_WORKERS")
+      !Array.isArray(dispatched_ids) || !unique([...workers, ...active_workers].map((worker) => worker?.id))) {
+    return decision(false, "UNIQUE_WORKERS_REQUIRED")
+  }
+  if (![host_cap, requested_concurrency].every((n) => Number.isSafeInteger(n) && n > 0) ||
+      workers.length + active_workers.length > Math.min(host_cap, requested_concurrency)) {
+    return decision(false, "WORKER_LIMIT_EXCEEDED")
+  }
   if (purpose !== "contract_review") {
     const result = assessContractReview({ brief, review: contract_review, builder_ids: [...builder_ids, ...(purpose === "work" ? workers.map((worker) => worker?.id) : [])] })
     if (!result.allowed) return result
@@ -276,10 +282,15 @@ export const assessDispatch = ({ brief, contract_review, builder_ids = [], purpo
   const combined = [...active_workers, ...workers]
   if (purpose !== "work" && workers.some((worker) => worker?.write_paths?.length !== 0)) return decision(false, "REVIEW_MUST_BE_READ_ONLY")
   if (purpose === "completion_review" && active_workers.length !== 0) return decision(false, "INTEGRATION_MUST_BE_QUIESCENT")
+  const objectives = new Set()
   for (const worker of combined) {
     if (!worker || !text(worker.id) || (workers.includes(worker) && dispatched_ids.includes(worker.id))) return decision(false, "DUPLICATE_DISPATCH")
     if (worker.task_id !== task_id || worker.objective_revision !== objective_revision || worker.independent !== true ||
         worker.can_delegate !== false || !Array.isArray(worker.write_paths) || !worker.write_paths.every(text)) return decision(false, "INDEPENDENT_SCOPED_WORK_REQUIRED")
+    if (![worker.objective, worker.verify_command, worker.expected].every(text)) return decision(false, "WORKER_BRIEF_REQUIRED")
+    const objective = worker.objective.trim().toLowerCase()
+    if (objectives.has(objective)) return decision(false, "DUPLICATE_WORKER_OBJECTIVE")
+    objectives.add(objective)
     if (worker.write_paths.some((path) => path.startsWith("/") || path.split("/").some((part) => ["", ".", ".."].includes(part)) || /[\\:*?\[\]{}\x00-\x1f]/.test(path))) return decision(false, "CANONICAL_WRITE_PATHS_REQUIRED")
     if (combined.length > 1 && worker.write_paths.length > 0) {
       if (!text(worker.worktree_id) || worker.isolated !== true || worker.writable !== true || worker.worktree_ready !== true || worktrees.includes(worker.worktree_id)) return decision(false, "ISOLATED_WRITABLE_WORKTREES_REQUIRED")

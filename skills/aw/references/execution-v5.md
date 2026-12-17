@@ -39,6 +39,33 @@ an assertion or a command tests the intended behavior. Change the objective
 revision when the goal or criteria change. Update the snapshot after a material
 source, environment or UI state change.
 
+### Repository-wide impact
+
+Have the workhorse check the full repository at the current revision, including
+working changes. Confirm index freshness and coverage before relying on graph
+results. Trace callers, downstream effects, shared contracts and equivalent
+implementations. Check relevant literals, configuration, scripts, persisted data,
+tests and generated outputs against their sources. If dynamic use is ambiguous,
+exercise the actual path. Record inaccessible or unindexed areas and resolve
+material gaps with targeted checks. Reuse the map across workers on that snapshot.
+
+For a systemic change, include a numbered SUCCESS criterion for complete
+coverage. Give its VERIFY command and expected result, for example a contract
+test over every registered adapter plus a search for the obsolete option.
+Map each affected path to a criterion, owner and check. Use the existing
+EVIDENCE fields for the map. A reference is enough when the list is long.
+The workhorse traces beyond its write scope. Main assigns newly discovered
+paths, revises incomplete criteria and carries all required changes through
+integration. Keep unrelated code untouched.
+
+Recheck the integrated snapshot for old semantics, missed callers and new
+matches. Require a disposition for each, an observed cross-boundary behavior
+check and negative or failure cases where relevant. Check performance claims
+under the same workload before and after. Keep incomplete coverage UNKNOWN.
+A zero-match search alone cannot demonstrate correct behavior.
+
+### Acceptance evidence
+
 Each evidence record has `version: 1`, `task_id`, `objective_revision`,
 `snapshot_id`, `criterion_id`, `check_id`, `check_version`, `evidence_ref`,
 `status: "passed"` and `verify: {command, exit_code: 0, result: "passed",
@@ -156,7 +183,10 @@ Call `assessDispatch` before dispatch with the v2 `brief`, `contract_review`,
 `builder_ids`, `purpose: "work" | "contract_review" | "completion_review"`,
 `parent_role: "main"`, proposed `workers`, full `active_workers`, all previously
 `dispatched_ids`, and `integration: {owner: "main", verify_command}`. Proposed
-plus active workers may total at most two. Each worker has `id`, the task and
+plus active workers count toward the lower of `host_cap` and `requested_concurrency`.
+Each defaults to six. Supply the actual host cap when known. Raise the requested
+count only on explicit instruction. Every worker requires a distinct `objective`,
+a `verify_command` and its `expected` result. Each worker has `id`, the task and
 objective revision, `independent: true`, `can_delegate: false`, and `write_paths`.
 Use canonical repository-relative paths. An empty list means read-only work.
 Reviewed work needs a passing contract review before work or completion-review

@@ -9,6 +9,8 @@ existing behavior check and its expected result.
 
 Dispatch the resolved native worker with exact file ownership. Implement the
 smallest complete vertical slice using existing dependencies and patterns.
+For systemic work, keep going across all affected slices. Return unowned
+paths to main for assignment. Verify the integrated behavior across boundaries.
 When observable behavior changes at a known public seam, use:
 
 ```text

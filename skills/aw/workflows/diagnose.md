@@ -13,6 +13,6 @@ the trigger, trial count and observed failure rate instead of claiming determini
 
 Test one falsifiable hypothesis with the cheapest discriminating check. Repeat
 only when evidence changes. Do not edit production code. After two distinct failed
-hypotheses, hand back using the worker contract. Request a teacher only for an
-unresolved material technical decision. Return the evidenced cause and the repro
+hypotheses, hand back using the worker contract. Surface a material technical
+choice before acting, even with a preferred diagnosis. Return the evidenced cause and the repro
 command for the fix workflow, otherwise the narrowest decisive unknown.

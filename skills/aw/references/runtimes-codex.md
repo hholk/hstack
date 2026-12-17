@@ -1,33 +1,35 @@
 # Codex runtime
 
-Code and computer-use routes select native `gpt-6.1-terra` with medium reasoning.
+Workers use `venice-responses/deepseek-v4-1-flash-1214` through `codex-router`.
 Resolve the complete model, provider, role, prompt profile and budget from
-`prompts/profiles.json`. The generated `aw-worker` and `aw-reviewer` roles bind
-`model_provider: openai` and `model_reasoning_effort: medium`; review retains its
-read-only sandbox. Keep the main model and reasoning unchanged.
+`prompts/profiles.json`. Use `aw-deepseek-worker` for changes and computer use,
+`aw-deepseek-reviewer` for read-only exploration, diagnosis and review.
+[Worker fallback](routing.md#worker-fallback) selects `aw-worker` or `aw-reviewer`
+with `gpt-6.1-terra` through `openai` at medium reasoning. Keep main unchanged.
 
 From the absolute skill directory:
 `node scripts/resolve-profile.mjs --host codex --role worker --route fix --task-class diagnosed-bug --complexity small`.
 Use the actual task class/complexity. Review uses `--role worker --route review`;
 GUI/computer-use uses `--route computer-use`. Verify host capabilities on actual use.
-Teacher uses `--role teacher --route teacher` and remains advisory/tool-free,
-defaulting to native `gpt-6.2-astra` (`openai`, `reasoning_effort: high`) when Venice has
-no credits (or explicit `--model opus-5.5` / `venice-responses/claude-opus-5-5` through
-Codex Router when Venice credits are available).
+Resolve `--role teacher --route teacher` for tool-free `aw-teacher` on
+`gpt-6.3-astra` via `openai`. The [teacher fallback](teacher.md#spend-and-availability)
+selects `aw-venice-teacher` on `venice-responses/openai-gpt-63-astra` via
+`codex-router`. Both use high reasoning.
 
-Use the complete returned binding, including `reasoning_effort: medium` for workers and
-`reasoning_effort: high` for teachers, for explicit native model selection. For T3 Code
-(from any main provider instance including Antigravity `gemini-4-neon`, Hermes, OpenCode,
-or Codex), resolve with `--host t3 --provider-host codex` and follow T3's live
-orchestration instructions: call `delegate_task` with `providerInstanceId: "codex"`,
-`model: "gpt-6.1-terra"`, `options: { reasoningEffort: "medium" }` for workers and
-`model: "gpt-6.2-astra"`, `options: { reasoningEffort: "high" }` for teachers. Bindings do
-not grant dispatch permission or prove runtime availability.
+Use the complete returned binding for explicit native model selection. For T3
+Code on any main provider, resolve with `--host t3 --provider-host codex` and
+follow the host's live orchestration instructions. In `delegate_task` use
+`providerInstanceId: "codex"` and the returned model. Omit options for DeepSeek.
+For a permitted Terra fallback set `options: { reasoningEffort: "medium" }`.
+For Astra use `options: { reasoningEffort: "high" }`.
+Follow host restrictions on retries and resuming delegates. If a new call is
+required, preserve the stable teacher prefix and send the compact case plus delta. Bindings do not grant
+dispatch permission or prove runtime availability.
 
 Supply `--actors <file>` only for observed native/provider metadata. The resolver
 reports capability as unverified. Inspect model and reasoning metadata on the
-first actual worker execution per unchanged session/profile. On an unavailable
-or mismatched binding, report `BLOCKED_ENVIRONMENT`; honor explicit model
+first actual worker execution per unchanged session/profile. On an unavailable binding without permitted fallback
+or a mismatched binding, report `BLOCKED_ENVIRONMENT`; honor explicit model
 requirements without alternate-provider retries.
 
 Use `fork_turns: none` when offered and send bounded task context. Enforce the

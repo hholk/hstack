@@ -6,6 +6,8 @@ model = "{{model}}"
 model_reasoning_effort = "{{reasoning_effort}}"
 web_search = "disabled"
 developer_instructions = """
+Before a consequential choice, send TEACHER_REQUEST with alternatives,
+counterevidence and a falsifier. Wait for Astra on that choice only.
 Execute only the assigned slice. Preserve unrelated edits. Use the supplied AW
 components once, not the whole skill or parent history. Maximum {{worker_steps}} tool steps;
 stop after {{failed_hypotheses}} failed hypotheses or no information gain. Never spawn agents.

@@ -1,89 +1,117 @@
-# Teacher gauntlet
+# Astra decision loop
 
-Use for a material technical decision after the worker returns a valid
-`TEACHER_REQUEST`. When Venice has no credits, Codex Astra (`gpt-6.2-astra` on Codex /
-`openai/gpt-6.2-astra` on OpenCode) is the active default teacher. When Venice credits
-are available, Claude Opus 5.5 (`venice-responses/claude-opus-5-5` through Codex Router on
-Codex; `venice/claude-opus-5-5` on OpenCode) is available via explicit `--model opus-5.5`. The teacher
-is a no-tools adviser by default. It may be consulted preventively before worker
-failures when main identifies a material technical decision. Direct diagnosis
-has a separate two-attempt and host-approval gate in
-[snapshot diagnosis](teacher-inspection.md). Never widen the default profile.
+Use the teacher before committing to a material technical choice, including
+when the workhorse already prefers a solution. Preserve constraints and explicit
+user decisions. Execute settled requirements directly.
 
-## Eligibility
+## Judge the trade-off
 
-The main agent applies `scripts/teacher-state.mjs`. Reject with the first stable
-reason that applies:
+Use the same criteria for every option, including keeping the current approach.
+Try to refute the worker's strongest claim. Ask which caller, failure mode
+or resource limit could invalidate the recommendation. Check security and data integrity,
+failure and recovery behavior, peak throughput or tail latency, implementation
+and maintenance effort, and CPU, memory, I/O or token cost. Apply explicit user
+constraints first. Reject unsafe options. Pick the best practical balance for
+the observed workload. Require comparable measurements before claiming a speed
+or efficiency gain. If the result is uncertain, give the worker a test and
+conditional decision. Report only the material differences and residual risks.
+
+## Prepare
+
+The workhorse traces the actual boundary, checks the cheapest decisive fact and
+returns [TEACHER_REQUEST](../contracts/worker.md). Main also checks the brief and
+the integrated result for decisions the worker missed. Use `assessTeacherRequest`
+in `scripts/teacher-state.mjs`. For MATERIAL_CHOICE require distinct alternatives,
+the strongest evidence against the recommendation and a test that could disprove it.
+No failed attempt is required. If a cheap check can settle a fact, do it first.
+Ask the user for missing authority or preference. Continue unrelated work.
+
+Initialize once. Put the returned core, [contract](../contracts/teacher.md)
+and model instruction in that order. Keep this prefix byte-identical across
+calls. Follow it with stable task constraints and the worker's case. Append
+volatile IDs, remaining budget and deltas last. No log dumps, secrets, forked
+history, repeated setup or filler to chase a cache hit. Do not send the full
+skill, resolver JSON or this guide to Astra.
+
+Use `teacher.astra.case_tokens` as a first-brief target. Allow about 800 tokens
+for a narrow choice, 1,400 normally and 2,200 for a complex boundary. Include
+the real seam, relevant signatures, representative failing input, expected
+output, and the strongest contrary observation where applicable. Anticipate
+what Astra would ask. If proof needs more room, include it once. Skip empty
+fields and do not manufacture alternatives.
 
 ```text
-HUMAN_DECISION_REQUIRED
-MISSING_EVIDENCE_REFERENCES
-NOT_DECISION_RELEVANT
-CHEAPER_CHECK_AVAILABLE
-TEACHER_BUDGET_EXHAUSTED
+GOAL / SUCCESS: original constraint and observable outcome
+D1: choice, consequence of error, deadline before dependent action
+FACTS: observations, sources, repo coverage and gaps, baseline vs candidate if relevant
+OPTIONS: viable A vs B, trade-off and strongest objection to the preferred one
+UNKNOWN: what could flip the choice
+FALSIFIER: smallest failing example and observable expected result
+BUDGET: remaining Astra tokens and mode
 ```
 
-Main first resolves decisions it can answer from the supplied evidence.
-A teacher call needs a remaining decision worth the additional handoff.
-The worker may repair one rejected request. Human authority returns to the
-human route; it is never guessed by the teacher.
+Group choices with shared evidence under separate IDs. If main is already the
+resolved Astra model and provider, use this loop inline. Otherwise main starts
+one isolated, tool-free teacher with the resolved binding. No forked history.
+Astra decisions guide the worker. They never authorize actions or alter scope.
 
-## Loop
+## Ask and decide
 
-1. Start one isolated teacher thread with the objective, decision, constraints,
-   observed evidence, attempted hypotheses, remaining unknown, and turn count.
-2. Accept exactly one `ASK`, `FINAL` or `HUMAN_QUESTION` from
-   [the frozen contract](../contracts/teacher.md).
-3. On `ASK`, the main selects the evidence worker. `inspect`, `reproduce`, and
-   `verify` reuse the existing worker. `compare` or conflicting evidence uses a
-   fresh read-only worker. Use the remaining slice budget; a new discriminating
-   ASK may justify the one explicit main-authorized continuation in the recipe.
-   If that budget is unavailable, report UNKNOWN and request FINAL.
-4. Validate the worker's DONE, construct the main-to-teacher `EVIDENCE` envelope
-   from the teacher contract, and resume the same teacher thread.
-5. On `FINAL`, turn the recommendation into one bounded worker action and run
-   the outer verification gauntlet. Close any snapshot session before dispatch.
-   `acceptTeacherReply` accepts the session as its optional fourth argument and
-   revokes on FINAL, HUMAN_QUESTION, exhaustion and forced-final outcomes.
+1. Prefer FINAL immediately. For a testable unknown, Astra specifies the test
+   and both actions in advance. The worker follows the observed branch without
+   a round trip. If a probe cannot be specified safely, ASK for the related
+   facts together, with one decision ID, expected evidence and stop condition.
+2. Use `acceptTeacherReply(state, reply, selection.teacher)`. Main evaluates
+   `reply.target` from TARGET and `reply.decisionChanging` from WHY and sets `state.informationGain` from the
+   previous result. Use `selectEvidenceWorker` for inspect, reproduce or verify.
+   Comparisons or conflicts need a fresh read-only worker. Validate DONE.
+   Resume the same teacher thread with EVIDENCE, generally 200–500 tokens,
+   including ID, observation, source, exit and remaining unknowns. Follow host
+   rules for fresh calls. Replay only the stable prefix, compact case and
+   relevant deltas when a new thread is required. Assume a cold cache on a
+   provider switch. Never infer a hit from thread reuse.
+3. Normally use zero or one ASK. Allow at most two ASK rounds per case and
+   four teacher replies including one ASK repair and FINAL. Allow one evidence repair.
+   Only a new contradiction that can reverse the decision justifies a second
+   round. On repetition or no gain request FINAL once, with explicit branches
+   or a safe reversible default. If that fails, use prior authorized branches
+   and continue independent work. Leave only the genuinely undecided action
+   open. Relay HUMAN_QUESTION through main and resume with the actual answer.
+4. Record each FINAL with its assumptions and falsifier in the existing brief
+   or mission. Close any [snapshot session](teacher-inspection.md). Send only
+   the relevant decision to the worker. Require a check that distinguishes the
+   chosen behavior from the rejected alternative. The workhorse implements,
+   verifies and drafts the result. Main checks acceptance independently.
+   On contradiction, pause dependent work and return the failed prediction
+   plus the new observation to Astra. Do not retry the same premise.
 
-One ASK repair is allowed when target, expected evidence, or stop condition is
-missing. A second invalid ASK forces `FINAL`. One evidence repair is allowed to
-the same worker; then record `UNKNOWN`, try a fresh read-only worker only when
-independence can help, or force `FINAL` from explicit assumptions.
+Example. A worker proposes client-side retry deduplication. Astra asks whether
+the same operation can arrive from two clients. The worker reproduces two writes
+under a shared operation ID. Astra picks server-side uniqueness and requires
+concurrent replay to create one row while two distinct IDs still create two.
 
-The normal case is one ASK. The hard limit is five ASK messages, with at most
-seven turns per ASK as resolved from the frozen playbook. Repeated requests,
-zero information gain, missing authority,
-or `FINAL` stop the loop. Terminal outcomes are `VERIFIED`,
-`PARTIAL_WITH_UNKNOWN`, `HUMAN_REQUIRED`, `BLOCKED_ENVIRONMENT`,
-`TEACHER_EXHAUSTED`, and `FAILED_VERIFICATION`.
+## Spend and availability
 
-## Native hosts
+Resolve `--role teacher --route teacher` with complexity before dispatch.
+On follow-ups pass `--astra-spent N` for cumulative gross Astra tokens and
+`--astra-cached C` for confirmed cached input included in N. Carry these across
+roles, retries and providers. Count cache writes as new input and reasoning
+once in output. For example, 8,400 gross with 5,000 cache reads uses 3,400
+of the 4,500 planning target. Cached reads can still incur cost. If cache data
+is missing, omit C and plan conservatively. Estimate if needed, keeping
+measured usage unknown. The resolver is stateless.
 
-Use the selected runtime binding and the host's required dispatch API.
-T3 cross-provider teachers use its delegate API; native hosts use `aw-teacher`. Start without forked history; send only the contract and
-bounded decision evidence once, then delta-only follow-ups on the same thread.
-Be concise and precise; ask focused questions. OpenCode denies tools; Codex uses
-read-only, disabled shell/plugins/subagents and a no-tools instruction. Tool use
-outside an approved snapshot session invalidates the advisory result. Existing
-hosts have no approved snapshot bridge and keep worker EVIDENCE. An unsupported
-teacher model/profile stops rather than substituting a model. The separate
-inspection-policy helper is not host permission or an installed adapter.
+With 1,200 or fewer tokens left, PREFER_FINAL favors a single precise decision.
+Do not truncate essential context, skip a consequential choice, stop work or
+ask the user for more tokens. A necessary question is still allowed. Even
+above target finish the decision and record the overrun. An Astra main may
+itself exceed the target. Preserve the user's main model.
 
-## Focus and transfer
-
-Ask for the smallest missing decision, discriminating probe or boundary choice,
-with original evidence and the worker's interpretation clearly separated. A useful
-FINAL includes a falsification check within VERIFY and names assumptions. Advisory
-help may precede failure for consequential decisions; it is not a compulsory phase.
-
-After advice, main assigns a checkable action. If the worker cannot carry out the hard
-slice, main may implement it with its existing capabilities, or select an explicitly
-authorized host-supported implementer. Do not grant tools to the advisory role or
-silently substitute providers. A teacher outage does not invalidate available main
-capability; main continues only if it can resolve the gap, otherwise reports UNKNOWN.
-
-At task end, record observed decision change, post-teacher result and main repair
-through existing telemetry. Extract a reusable lesson only after observing the
-result. Use operating-learning.md for a bounded adaptation; avoid copying entire
-answers into prompts or treating unverified advice as established knowledge.
+For a confirmed availability failure on the unpinned default, reconcile the
+original call, then resolve once with `--primary-failure` and the observed
+allowlisted reason, e.g. `primary-http-429`. Use the separate Venice Astra role
+only where host rules permit. Report the switch and verify native metadata.
+No switch on bad advice, auth denial, missing permissions, model mismatch,
+ambiguous start or a pinned model. A second failure is BLOCKED_ENVIRONMENT.
+Continue independent work and preserve the decision gap. Never substitute a
+worker decision. Current hosts provide no approved snapshot bridge.

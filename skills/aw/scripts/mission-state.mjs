@@ -39,7 +39,7 @@ const validateState = (state) => {
   for (const key of ["evidence", "active_workers", "dispatched_ids", "builder_ids", "recovery_ledger", "authority_ledger", "issues", "history"]) {
     requireValue(Array.isArray(state[key]), "INVALID_MISSION_LEDGER")
   }
-  requireValue(state.active_workers.length <= 2 && state.dispatched_ids.every(text) &&
+  requireValue(state.dispatched_ids.every(text) &&
     new Set(state.dispatched_ids).size === state.dispatched_ids.length && state.builder_ids.every(text) &&
     state.active_workers.every((worker) => text(worker?.id) && state.dispatched_ids.includes(worker.id)) &&
     new Set(state.active_workers.map((worker) => worker.id)).size === state.active_workers.length &&
@@ -71,6 +71,7 @@ export const applyMissionEvent = (previous, event) => {
       requireValue(event.purpose === "contract_review" || !state.needs_revision, "BRIEF_REVISION_REQUIRED")
       check(assessDispatch({ brief: state.brief, contract_review: state.contract_review, builder_ids: state.builder_ids,
         purpose: event.purpose, workers: event.workers, active_workers: state.active_workers,
+        host_cap: event.host_cap, requested_concurrency: event.requested_concurrency,
         dispatched_ids: state.dispatched_ids, integration: event.integration }))
       for (const worker of event.workers) {
         state.active_workers.push({ ...worker, purpose: event.purpose, host_task_id: null })

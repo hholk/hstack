@@ -55,7 +55,7 @@ test("host selection needs no other host directories and a second apply changes 
   const home = mkdtempSync(join(tmpdir(), "aw-install-selected-"))
   try {
     const first = installAgents({ home, host: "codex", apply: true })
-    assert.equal(first.length, 3)
+    assert.equal(first.length, 6)
     assert.ok(first.every((entry) => entry.host === "codex" && entry.status === "installed"))
     const target = join(home, ".codex/agents/aw-worker.toml")
     const manifest = join(home, ".local/state/aw/installed-agents.json")
