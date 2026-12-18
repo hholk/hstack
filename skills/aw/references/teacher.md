@@ -50,10 +50,12 @@ FALSIFIER: smallest failing example and observable expected result
 BUDGET: remaining Astra tokens and mode
 ```
 
-Group choices with shared evidence under separate IDs. If main is already the
-resolved Astra model and provider, use this loop inline. Otherwise main starts
-one isolated, tool-free teacher with the resolved binding. No forked history.
-Astra decisions guide the worker. They never authorize actions or alter scope.
+Group choices with shared evidence under separate IDs. When main itself runs
+Astra, pass `--main-model <model>` with `--host t3` so the resolver binds
+Antigravity `gemini-4-neon` (`thought_level: "high"`) instead of deciding
+inline. Otherwise main starts one isolated, tool-free teacher with the resolved
+Astra binding. No forked history. Teacher decisions guide the worker. They never
+authorize actions or alter scope.
 
 ## Ask and decide
 
@@ -92,8 +94,10 @@ concurrent replay to create one row while two distinct IDs still create two.
 
 ## Spend and availability
 
-Resolve `--role teacher --route teacher` with complexity before dispatch.
-On follow-ups pass `--astra-spent N` for cumulative gross Astra tokens and
+Resolve `--role teacher --route teacher` with complexity before dispatch; pass
+`--main-model <model>` whenever main itself runs Astra so T3 resolves
+Antigravity `gemini-4-neon` (`thought_level: "high"`). On follow-ups pass
+`--astra-spent N` for cumulative gross Astra tokens and
 `--astra-cached C` for confirmed cached input included in N. Carry these across
 roles, retries and providers. Count cache writes as new input and reasoning
 once in output. For example, 8,400 gross with 5,000 cache reads uses 3,400
@@ -107,11 +111,13 @@ ask the user for more tokens. A necessary question is still allowed. Even
 above target finish the decision and record the overrun. An Astra main may
 itself exceed the target. Preserve the user's main model.
 
-For a confirmed availability failure on the unpinned default, reconcile the
-original call, then resolve once with `--primary-failure` and the observed
-allowlisted reason, e.g. `primary-http-429`. Use the separate Venice Astra role
-only where host rules permit. Report the switch and verify native metadata.
-No switch on bad advice, auth denial, missing permissions, model mismatch,
-ambiguous start or a pinned model. A second failure is BLOCKED_ENVIRONMENT.
-Continue independent work and preserve the decision gap. Never substitute a
-worker decision. Current hosts provide no approved snapshot bridge.
+For a confirmed availability failure on the unpinned default Astra teacher,
+reconcile the original call, then resolve once with `--primary-failure` and the
+observed allowlisted reason, e.g. `primary-http-429`. Use the separate Venice
+Astra role only where host rules permit. Report the switch and verify native
+metadata. When main runs Astra, Antigravity `gemini-4-neon` has no fallback to
+Astra; an outage is `BLOCKED_ENVIRONMENT`. No switch on bad advice, auth
+denial, missing permissions, model mismatch, ambiguous start or a pinned model.
+A second failure is BLOCKED_ENVIRONMENT. Continue independent work and preserve
+the decision gap. Never substitute a worker decision. Current hosts provide no
+approved snapshot bridge.

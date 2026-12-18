@@ -293,6 +293,33 @@ test("T3 teacher fallback carries the cumulative Astra spend and rejects invalid
   assert.match(select("oops").stderr, /invalid Astra/)
 })
 
+test("CLI resolves Antigravity Gemini 4 Neon teacher on T3 with codex run-context when main is Astra", (t) => {
+  const dir = fixture()
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const token = createRunContext({ stateDir: dir, runID: "codex:astra-main-run", profileHost: "codex",
+    playbookVersion: current.version, scopeRef: "c".repeat(64) })
+  const result = spawnSync(process.execPath, [join(root, "scripts/resolve-profile.mjs"),
+    "--host", "t3", "--provider-host", "codex", "--role", "teacher", "--route", "teacher",
+    "--main-model", "gpt-6.3-astra", "--complexity", "large"], {
+    encoding: "utf8", env: { ...process.env, AW_STATE_DIR: dir, AW_RUN_CONTEXT: token, AW_RUN_ID: "" },
+  })
+  assert.equal(result.status, 0, result.stderr)
+  const value = JSON.parse(result.stdout)
+  assert.equal(value.model, "gemini-4-neon")
+  assert.equal(value.model_provider, "antigravity")
+  assert.equal(value.provider_instance_id, "antigravity")
+  assert.equal(value.thought_level, "high")
+  assert.equal(value.profile_id, "antigravity-neon-teacher-v1")
+  assert.equal(value.teacher_selection_reason, "MAIN_IS_ASTRA")
+  assert.equal(value.run_id, "codex:astra-main-run")
+  const blocked = spawnSync(process.execPath, [join(root, "scripts/resolve-profile.mjs"),
+    "--host", "codex", "--role", "teacher", "--route", "teacher", "--main-model", "gpt-6.3-astra"], {
+    encoding: "utf8", env: { ...process.env, AW_RUN_ID: "", AW_RUN_CONTEXT: "" },
+  })
+  assert.equal(blocked.status, 1)
+  assert.match(blocked.stderr, /BLOCKED_ENVIRONMENT/)
+})
+
 test("the active catalog gates both the release and its registered mirror", t => {
   const home = realpathSync(fixture())
   t.after(() => rmSync(home, { recursive: true }))

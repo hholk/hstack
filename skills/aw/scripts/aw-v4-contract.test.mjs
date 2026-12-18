@@ -238,4 +238,9 @@ test("AW v8 clarifies ambiguous goals and sends even small repository changes th
     assert.match(core, /observations from estimates/i)
     assert.match(read(profile.contract), /decisive evidence.*alternative loses/i)
   }
+  const skill = read("SKILL.md")
+  assert.match(skill, /never free mirrors.*deepseek-v4\.1-flash-free/is)
+  assert.match(skill, /Antigravity Gemini 4 Neon.*main itself runs\s+Astra/is)
+  assert.match(read("references/runtimes-codex.md"), /providerInstanceId:\s*"antigravity".*gemini-4-neon.*thought_level:\s*"high"/is)
+  assert.match(read("references/runtimes-opencode.md"), /never\s+`opencode\/deepseek-v4\.1-flash-free`/is)
 })

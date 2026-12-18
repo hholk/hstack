@@ -43,6 +43,9 @@ const resolvePromptProfile = (input, registry, playbook, nativeProfile) => {
   return { id, overlay }
 }
 
+export const isAstraModel = (model) => typeof model === "string" &&
+  /(?:^|[/:.])(?:openai[-.])?gpt-\d+(?:\.\d+)?-astra(?:[-.]pro)?$/i.test(model.trim().split("#")[0])
+
 export const resolveSelection = (input, overrides = {}) => {
   const registry = overrides.registry || defaultRegistry
   const playbook = overrides.playbook || defaultPlaybook
@@ -65,6 +68,67 @@ export const resolveSelection = (input, overrides = {}) => {
 
   if (input.role === "teacher") {
     if (input.route !== "teacher") throw new Error(`unknown route for teacher: ${input.route}`)
+    const observedMainModel = input.actors?.main?.used ? input.actors.main.resolved_model : undefined
+    if (input.mainModel && observedMainModel && input.mainModel.trim() !== observedMainModel.trim()) {
+      throw new Error("mainModel must match observed actors.main.resolved_model")
+    }
+    const effectiveMainModel = input.mainModel ?? observedMainModel
+    const mainIsAstra = isAstraModel(effectiveMainModel)
+    const astraMainBinding = own(registry.teacher_astra_main_bindings, input.host)
+    const explicitAstraMainModel = input.host === "t3" && astraMainBinding && input.model === astraMainBinding.model
+    if (mainIsAstra || explicitAstraMainModel) {
+      if (!astraMainBinding) {
+        throw new Error("BLOCKED_ENVIRONMENT: antigravity/gemini-4-neon teacher requires --host t3 when main is Astra")
+      }
+      const neonProfile = own(registry.teacher_profiles, astraMainBinding.model)
+      if (!neonProfile || !astraMainBinding.model || !astraMainBinding.model_provider ||
+          !astraMainBinding.provider_instance_id || !astraMainBinding.thought_level ||
+          astraMainBinding.profile_id !== neonProfile.id) {
+        throw new Error(`inconsistent astra-main teacher binding: ${input.host}`)
+      }
+      if (input.primaryFailure !== undefined) {
+        throw new Error("fallback blocked: no fallback teacher configured for antigravity/gemini-4-neon")
+      }
+      if (input.model && input.model !== astraMainBinding.model) {
+        throw new Error(`unsupported teacher model when main is Astra: ${input.model}`)
+      }
+      if (input.actors?.teacher.used && input.actors.teacher.resolved_model !== astraMainBinding.model) {
+        throw new Error("observed teacher model must match the selected teacher model")
+      }
+      const policy = effectivePolicy(input, { playbook })
+      const promptProfile = resolvePromptProfile({ ...input, promptProfileID: policy.prompt_profile_id }, registry, playbook, neonProfile)
+      const components = [neonProfile.core, neonProfile.contract, neonProfile.model_delta, promptProfile.overlay,
+        input.inspectionRequest ? "references/teacher-inspection.md" : null].filter(Boolean)
+      const assessment = input.inspectionRequest ? assessTeacherInspection(input.inspectionRequest) : null
+      assertComponents(components)
+      return {
+        host: input.host,
+        frontend_host: capabilities.frontend_host,
+        provider_host: profileHost,
+        role: input.role,
+        route: input.route,
+        ...astraMainBinding,
+        ...(mainIsAstra ? { teacher_selection_reason: "MAIN_IS_ASTRA" } : {}),
+        ...skillReferences,
+        model_capability: { status: "unverified", model: astraMainBinding.model, provider_host: astraMainBinding.model_provider, reason: "CONFIGURATION_ONLY" },
+        profile_id: neonProfile.id,
+        prompt_profile_id: promptProfile.id,
+        recipe_id: null,
+        effective_policy: policy,
+        components,
+        teacher: {
+          astra: astraBudget(playbook.frozen.astra_token_target, input.astraSpent, input.astraCached, input.complexity),
+          max_asks: playbook.frozen.teacher_max_asks,
+          max_turns: playbook.frozen.teacher_max_turns,
+          ...(assessment ? { inspection: {
+            status: assessment.eligible ? "UNSUPPORTED_HOST" : "INELIGIBLE",
+            reason: assessment.eligible ? "UNSUPPORTED_HOST" : assessment.reason,
+            fallback: "WORKER_EVIDENCE",
+            capability: "teacher-text-snapshot-v1",
+          } } : {}),
+        },
+      }
+    }
     const defaultBinding = own(registry.teacher_bindings, profileHost)
     if (!defaultBinding) throw new Error(`unsupported teacher host: ${input.host}`)
     const alternate = own(registry.teacher_fallback_bindings, profileHost)
@@ -268,6 +332,7 @@ if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[
       providerHost: arg("--provider-host"),
       role,
       model: arg("--model"),
+      mainModel: arg("--main-model"),
       route: arg("--route"),
       taskClass: arg("--task-class"),
       signals: arg("--signals")?.split(",").map((signal) => signal.trim()),

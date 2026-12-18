@@ -12,7 +12,11 @@ import { closeRunContext, createRunContext, readRunContext } from "../../scripts
 const modulePath = fileURLToPath(import.meta.url)
 const defaultPlaybookPath = fileURLToPath(new URL("../../playbooks/current.json", import.meta.url))
 const profiles = JSON.parse(readFileSync(new URL("../../prompts/profiles.json", import.meta.url), "utf8"))
-const teacherModels = new Set([profiles.teacher_bindings.codex.model, profiles.teacher_fallback_bindings.codex.model])
+const teacherModels = new Set([
+  profiles.teacher_bindings.codex.model,
+  profiles.teacher_fallback_bindings.codex.model,
+  profiles.teacher_astra_main_bindings?.t3?.model,
+].filter(Boolean))
 const supportedHosts = new Set(["codex", "github-copilot"])
 const actionTools = new Set(["bash", "shell", "edit", "write", "apply_patch", "create", "Bash", "Edit", "Write"])
 const delegationTools = new Set(["spawn_agent", "delegate_task", "agent", "task"])

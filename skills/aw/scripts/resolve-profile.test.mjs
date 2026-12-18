@@ -2,7 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { buildCellID } from "./evidence.mjs"
-import { resolveSelection } from "./resolve-profile.mjs"
+import { isAstraModel, resolveSelection } from "./resolve-profile.mjs"
 import { normalizeTaskClass, TASK_CLASSES } from "./run-identity.mjs"
 
 test("selects the native OpenCode DeepSeek 1214 worker components", () => {
@@ -384,4 +384,74 @@ test("recommends skills deterministically from route, class and explicit signals
   assert.deepEqual(selected.components, resolveSelection(input).components)
   const teacher = resolveSelection({ ...input, role: "teacher", route: "teacher", signals })
   assert.deepEqual(teacher.recommended_hstack_skills, [])
+})
+
+test("rejects free DeepSeek mirrors and enforces Venice DeepSeek 1214 workers", () => {
+  for (const host of ["codex", "opencode"]) {
+    assert.throws(() => resolveSelection({ host, role: "worker", route: "fix", model: "opencode/deepseek-v4.1-flash-free" }), /unknown worker profile/)
+  }
+})
+
+test("selects Antigravity Gemini 4 Neon as teacher on T3 when main itself runs Astra", () => {
+  for (const astra of [
+    "gpt-6.3-astra",
+    "openai/gpt-6.3-astra",
+    "openai/gpt-6.3-astra#high",
+    "venice-responses/openai-gpt-63-astra",
+    "venice/openai-gpt-63-astra",
+    "venice-responses/openai-gpt-63-astra-pro",
+    "bedrock:openai.gpt-6-astra",
+  ]) {
+    assert.equal(isAstraModel(astra), true, astra)
+    for (const providerHost of ["codex", "opencode"]) {
+      const selected = resolveSelection({ host: "t3", providerHost, role: "teacher", route: "teacher", mainModel: astra })
+      assert.equal(selected.model, "gemini-4-neon")
+      assert.equal(selected.model_provider, "antigravity")
+      assert.equal(selected.provider_instance_id, "antigravity")
+      assert.equal(selected.thought_level, "high")
+      assert.equal(selected.native_agent, null)
+      assert.equal(selected.profile_id, "antigravity-neon-teacher-v1")
+      assert.equal(selected.teacher_selection_reason, "MAIN_IS_ASTRA")
+      assert.equal(selected.provider_host, providerHost)
+      assert.equal(selected.model_capability.provider_host, "antigravity")
+      assert.equal(selected.fallback, undefined)
+      assert.deepEqual(selected.components, [
+        "prompts/core/teacher.md",
+        "contracts/teacher.md",
+        "prompts/models/gemini-4-neon.md",
+      ])
+    }
+  }
+  for (const nonAstra of ["gemini-4-neon", "gpt-6.1-terra", "gpt-6.2-sol", "venice-responses/deepseek-v4-1-flash-1214", "claude-opus-5-5"]) {
+    assert.equal(isAstraModel(nonAstra), false, nonAstra)
+    const selected = resolveSelection({ host: "t3", providerHost: "codex", role: "teacher", route: "teacher", mainModel: nonAstra })
+    assert.equal(selected.model, "gpt-6.3-astra")
+    assert.equal(selected.profile_id, "astra-63-teacher-v1")
+  }
+  // Observed Astra main in actors also triggers Antigravity Neon teacher on T3.
+  const actor = (model) => ({ used: true, requested_model: model, resolved_model: model, model_source: "native" })
+  const fromActors = resolveSelection({
+    host: "t3", providerHost: "codex", role: "teacher", route: "teacher",
+    actors: { main: actor("gpt-6.3-astra"), worker: { used: false }, teacher: actor("gemini-4-neon") },
+  })
+  assert.equal(fromActors.model, "gemini-4-neon")
+  assert.equal(fromActors.teacher_selection_reason, "MAIN_IS_ASTRA")
+  // Conflicting mainModel and observed actors.main is rejected.
+  assert.throws(() => resolveSelection({
+    host: "t3", providerHost: "codex", role: "teacher", route: "teacher", mainModel: "gpt-6.2-sol",
+    actors: { main: actor("gpt-6.3-astra"), worker: { used: false }, teacher: { used: false } },
+  }), /mainModel must match/)
+  // Non-T3 hosts fail closed when main is Astra because Antigravity is a T3 provider.
+  for (const host of ["codex", "opencode"]) {
+    assert.throws(() => resolveSelection({ host, role: "teacher", route: "teacher", mainModel: "gpt-6.3-astra" }),
+      /BLOCKED_ENVIRONMENT: antigravity\/gemini-4-neon teacher requires --host t3/)
+  }
+  // No silent fallback back to Astra when Antigravity fails.
+  assert.throws(() => resolveSelection({
+    host: "t3", providerHost: "codex", role: "teacher", route: "teacher", mainModel: "gpt-6.3-astra", primaryFailure: "primary-http-429",
+  }), /fallback blocked/)
+  // Explicit gemini-4-neon request on T3 resolves to Antigravity Neon.
+  const explicit = resolveSelection({ host: "t3", providerHost: "codex", role: "teacher", route: "teacher", model: "gemini-4-neon" })
+  assert.equal(explicit.model, "gemini-4-neon")
+  assert.equal(explicit.provider_instance_id, "antigravity")
 })

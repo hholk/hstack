@@ -1,6 +1,8 @@
 # OpenCode runtime
 
 Dedicated AW profiles are the default. Native `task` has no model override.
+Workers always use Venice `venice/deepseek-v4-1-flash-1214` (never
+`opencode/deepseek-v4.1-flash-free`).
 
 | Route | subagent_type | Model |
 |---|---|---|
@@ -27,7 +29,10 @@ For paired fixtures, pass the frozen `--task-id`, `--snapshot-id` and
 `--check-version` to the resolver. The automatic adapter takes them from the
 run-bound receipt. Missing values stay unknown and exclude comparison.
 T3 calls additionally select `--host t3 --provider-host opencode`; the receipt
-preserves T3 separately from the native execution host. Model availability
+preserves T3 separately from the native execution host. When main itself runs
+Astra on T3, pass `--main-model <model>` for `--role teacher --route teacher`
+to bind `providerInstanceId: "antigravity"`, `model: "gemini-4-neon"`,
+`options: { thought_level: "high" }`. Model availability
 remains `unverified` in resolver output until a real native preflight proves it.
 GUI/computer-use: `node scripts/resolve-profile.mjs --host opencode --role worker --route computer-use`.
 Teacher: `--role teacher --route teacher`. Load returned components once.
