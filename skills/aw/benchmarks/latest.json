@@ -5,9 +5,9 @@
     "files": [
       "SKILL.md"
     ],
-    "words": 771,
-    "characters": 6080,
-    "estimated_tokens": 1520
+    "words": 788,
+    "characters": 6220,
+    "estimated_tokens": 1555
   },
   "teacher_prompt": {
     "files": [
@@ -24,12 +24,12 @@
       "SKILL.md",
       "references/hstack.md"
     ],
-    "words": 1278,
-    "characters": 9771,
-    "estimated_tokens": 2443,
+    "words": 1295,
+    "characters": 9911,
+    "estimated_tokens": 2478,
     "poteto_mode": "absent"
   },
-  "average_route_estimated_tokens": 3650,
+  "average_route_estimated_tokens": 3743,
   "budgets": {
     "teacher_prompt_max_tokens": 650,
     "entrypoint_max_tokens": 1850,
@@ -64,9 +64,9 @@
         "workflows/implement.md",
         "playbooks/recipes/bounded-v4.md"
       ],
-      "words": 2770,
-      "characters": 20604,
-      "estimated_tokens": 5151
+      "words": 2820,
+      "characters": 21058,
+      "estimated_tokens": 5265
     },
     {
       "id": "read_only_map",
@@ -93,9 +93,9 @@
         "workflows/explore.md",
         "playbooks/recipes/bounded-v4.md"
       ],
-      "words": 2625,
-      "characters": 19634,
-      "estimated_tokens": 4909
+      "words": 2675,
+      "characters": 20088,
+      "estimated_tokens": 5022
     },
     {
       "id": "unknown_bug",
@@ -122,9 +122,9 @@
         "workflows/diagnose.md",
         "playbooks/recipes/bounded-v4.md"
       ],
-      "words": 2721,
-      "characters": 20256,
-      "estimated_tokens": 5064
+      "words": 2771,
+      "characters": 20710,
+      "estimated_tokens": 5178
     },
     {
       "id": "diagnosed_bug",
@@ -151,9 +151,9 @@
         "workflows/fix.md",
         "playbooks/recipes/bounded-v4.md"
       ],
-      "words": 2777,
-      "characters": 20598,
-      "estimated_tokens": 5150
+      "words": 2827,
+      "characters": 21052,
+      "estimated_tokens": 5263
     },
     {
       "id": "known_change",
@@ -180,9 +180,9 @@
         "workflows/implement.md",
         "playbooks/recipes/bounded-v4.md"
       ],
-      "words": 2770,
-      "characters": 20604,
-      "estimated_tokens": 5151
+      "words": 2820,
+      "characters": 21058,
+      "estimated_tokens": 5265
     },
     {
       "id": "architecture",
@@ -205,9 +205,9 @@
         "contracts/teacher.md",
         "prompts/models/gpt-6.3-astra.md"
       ],
-      "words": 1481,
-      "characters": 11413,
-      "estimated_tokens": 2854
+      "words": 1531,
+      "characters": 11855,
+      "estimated_tokens": 2964
     },
     {
       "id": "architecture_venice",
@@ -230,9 +230,9 @@
         "contracts/teacher.md",
         "prompts/models/gpt-6.3-astra.md"
       ],
-      "words": 1481,
-      "characters": 11413,
-      "estimated_tokens": 2854
+      "words": 1531,
+      "characters": 11855,
+      "estimated_tokens": 2964
     },
     {
       "id": "hard_fix",
@@ -255,9 +255,9 @@
         "contracts/teacher.md",
         "prompts/models/gpt-6.3-astra.md"
       ],
-      "words": 1481,
-      "characters": 11413,
-      "estimated_tokens": 2854
+      "words": 1531,
+      "characters": 11855,
+      "estimated_tokens": 2964
     },
     {
       "id": "completed_change",
@@ -284,9 +284,9 @@
         "workflows/review.md",
         "playbooks/recipes/bounded-v4.md"
       ],
-      "words": 2808,
-      "characters": 21013,
-      "estimated_tokens": 5254
+      "words": 2858,
+      "characters": 21467,
+      "estimated_tokens": 5367
     },
     {
       "id": "irreversible",
@@ -301,9 +301,9 @@
       "files": [
         "SKILL.md"
       ],
-      "words": 771,
-      "characters": 6080,
-      "estimated_tokens": 1520
+      "words": 788,
+      "characters": 6220,
+      "estimated_tokens": 1555
     },
     {
       "id": "tiny_read_only",
@@ -318,9 +318,9 @@
       "files": [
         "SKILL.md"
       ],
-      "words": 771,
-      "characters": 6080,
-      "estimated_tokens": 1520
+      "words": 788,
+      "characters": 6220,
+      "estimated_tokens": 1555
     },
     {
       "id": "unclear_goal",
@@ -335,9 +335,9 @@
       "files": [
         "SKILL.md"
       ],
-      "words": 771,
-      "characters": 6080,
-      "estimated_tokens": 1520
+      "words": 788,
+      "characters": 6220,
+      "estimated_tokens": 1555
     }
   ],
   "routing": {

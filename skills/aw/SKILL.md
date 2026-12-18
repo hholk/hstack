@@ -7,8 +7,10 @@ description: Use AW v8 to orchestrate multi-agent work. The workhorse applies re
 
 State AW v8 and the selected route once. Preserve the user's main model, host
 rules and explicit model choices. Main owns routing, integration and acceptance.
-The default workhorse is Venice DeepSeek V4.1 Flash 1214. The teacher is Codex
-Astra 6.3, with Venice Astra 6.3 as the sole teacher fallback.
+The default workhorse is Venice DeepSeek V4.1 Flash 1214 (never free mirrors
+like `opencode/deepseek-v4.1-flash-free`). The teacher is Codex Astra 6.3
+(Venice Astra 6.3 fallback), or Antigravity Gemini 4 Neon when main itself runs
+Astra.
 
 ## Decide before committing to a direction
 
@@ -31,9 +33,10 @@ Astra 6.3, with Venice Astra 6.3 as the sole teacher fallback.
    on a changed premise or failed falsifier. Continue independent work.
 4. Aim for 4,500 Astra tokens excluding confirmed cache reads across all roles
    and providers. This is a soft target. Preserve the prefix and reuse the
-   thread where supported. When main already runs the resolved Astra binding,
-   decide inline without a duplicate call. Keep large reads, edits, testing,
-   repairs, review and the draft handoff with the workhorse.
+   thread where supported. When main itself runs Astra, pass `--main-model` on
+   T3 to dispatch Antigravity Gemini 4 Neon as teacher instead of deciding
+   inline. Keep large reads, edits, testing, repairs, review and the draft
+   handoff with the workhorse.
 
 ## Route and scope
 

@@ -1,6 +1,7 @@
 # Codex runtime
 
-Workers use `venice-responses/deepseek-v4-1-flash-1214` through `codex-router`.
+Workers use Venice `venice-responses/deepseek-v4-1-flash-1214` through
+`codex-router` (never free mirrors like `opencode/deepseek-v4.1-flash-free`).
 Resolve the complete model, provider, role, prompt profile and budget from
 `prompts/profiles.json`. Use `aw-deepseek-worker` for changes and computer use,
 `aw-deepseek-reviewer` for read-only exploration, diagnosis and review.
@@ -21,7 +22,10 @@ Code on any main provider, resolve with `--host t3 --provider-host codex` and
 follow the host's live orchestration instructions. In `delegate_task` use
 `providerInstanceId: "codex"` and the returned model. Omit options for DeepSeek.
 For a permitted Terra fallback set `options: { reasoningEffort: "medium" }`.
-For Astra use `options: { reasoningEffort: "high" }`.
+For Astra use `options: { reasoningEffort: "high" }`. When main itself runs
+Astra, pass `--main-model <model>` for `--role teacher --route teacher` and
+dispatch `delegate_task` with `providerInstanceId: "antigravity"`,
+`model: "gemini-4-neon"`, and `options: { thought_level: "high" }`.
 Follow host restrictions on retries and resuming delegates. If a new call is
 required, preserve the stable teacher prefix and send the compact case plus delta. Bindings do not grant
 dispatch permission or prove runtime availability.

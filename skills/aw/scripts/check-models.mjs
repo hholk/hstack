@@ -39,6 +39,16 @@ for (const host of ["codex", "opencode"]) {
 }
 
 const failures = expected.filter(([path, line]) => !read(path).split("\n").includes(line)).map(([path]) => path)
+const neon = profiles.teacher_astra_main_bindings?.t3
+if (!neon || neon.model !== "gemini-4-neon" || neon.model_provider !== "antigravity" ||
+    neon.provider_instance_id !== "antigravity" || neon.thought_level !== "high" ||
+    profiles.teacher_profiles?.[neon.model]?.id !== neon.profile_id) {
+  failures.push("prompts/profiles.json:teacher_astra_main_bindings.t3")
+}
+for (const doc of ["references/runtimes-codex.md", "references/runtimes-opencode.md", "references/teacher.md"]) {
+  if (!read(doc).includes("gemini-4-neon")) failures.push(doc)
+}
+if (!/Antigravity.*Neon/i.test(read("SKILL.md"))) failures.push("SKILL.md")
 if (failures.length) {
   console.error(`model drift vs prompts/profiles.json: ${failures.join(", ")}`)
   process.exitCode = 1

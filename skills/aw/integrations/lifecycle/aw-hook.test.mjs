@@ -134,6 +134,28 @@ test("Codex records native counts for main, worker and teacher without counting 
   assert.equal(dispatch("SessionEnd").run, null)
 })
 
+test("Codex classifies Antigravity gemini-4-neon delegate_task calls as teacher when main is Astra", (t) => {
+  const { stateDir, playbookPath } = fixture()
+  t.after(() => rmSync(stateDir, { recursive: true, force: true }))
+  const dispatch = (name, fields = {}) => handleHook("codex", {
+    hook_event_name: name, session_id: "astra-main-session", turn_id: "aw-turn", ...fields,
+  }, { stateDir, playbookPath })
+  dispatch("UserPromptSubmit", { prompt: "$aw implement", model: "gpt-6.3-astra" })
+  dispatch("PostToolUse", {
+    tool_name: "mcp__t3_code_direct__delegate_task",
+    model: "gpt-6.3-astra",
+    tool_input: { target: { providerInstanceId: "antigravity", model: "gemini-4-neon", options: { thought_level: "high" } } },
+    tool_response: { taskId: "neon-teacher-id", model: "gemini-4-neon", tokens: { total_tokens: 120, output_tokens: 30 } },
+  })
+  const { run } = dispatch("Stop", { model: "gpt-6.3-astra", usage: { total_tokens: 200 } })
+  assert.equal(run.actors.main.resolved_model, "gpt-6.3-astra")
+  assert.equal(run.actors.teacher.used, true)
+  assert.equal(run.actors.teacher.resolved_model, "gemini-4-neon")
+  assert.equal(run.actors.teacher.tokens, 120)
+  assert.equal(run.actors.worker.used, false)
+  assert.equal(run.friction.teacher_turns, 1)
+})
+
 test("Codex Stop reads only a final, exact native turn receipt when direct usage is absent", (t) => {
   const { stateDir, playbookPath } = fixture()
   const priorHome = process.env.CODEX_HOME

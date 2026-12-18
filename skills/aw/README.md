@@ -120,9 +120,9 @@ The authoritative table and load paths are in
 | Role | Purpose | Model |
 | --- | --- | --- |
 | Main agent | Owns the objective, integration, and acceptance | Host default |
-| Worker / Reviewer on Codex and OpenCode | Implementation, investigation, review and GUI | Venice DeepSeek V4.1 Flash 1214 |
+| Worker / Reviewer on Codex and OpenCode | Implementation, investigation, review and GUI | Venice DeepSeek V4.1 Flash 1214 (never free mirrors) |
 | Worker fallback | Confirmed availability failures on unpinned routes | Terra medium |
-| Teacher | Material technical decisions, no tools | Codex Astra 6.3, then Venice Astra 6.3 on confirmed unavailability |
+| Teacher | Material technical decisions, no tools | Codex Astra 6.3 (Venice Astra 6.3 fallback); Antigravity Gemini 4 Neon (`thought_level: "high"`) on T3 when main itself runs Astra |
 
 Install through Hstack for Poteto and curated Animatic. AW uses Animatic for
 reviewed work, user-visible UI changes, PR deliverables and explicit requests.

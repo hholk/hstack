@@ -77,6 +77,12 @@
       "core": "prompts/core/teacher.md",
       "contract": "contracts/teacher.md",
       "model_delta": "prompts/models/gpt-6.3-astra.md"
+    },
+    "gemini-4-neon": {
+      "id": "antigravity-neon-teacher-v1",
+      "core": "prompts/core/teacher.md",
+      "contract": "contracts/teacher.md",
+      "model_delta": "prompts/models/gemini-4-neon.md"
     }
   },
   "prompt_profiles": {
@@ -99,6 +105,16 @@
       "native_agent": "aw-teacher",
       "profile_id": "astra-63-teacher-v1",
       "reasoning_effort": "high"
+    }
+  },
+  "teacher_astra_main_bindings": {
+    "t3": {
+      "model": "gemini-4-neon",
+      "model_provider": "antigravity",
+      "provider_instance_id": "antigravity",
+      "native_agent": null,
+      "profile_id": "antigravity-neon-teacher-v1",
+      "thought_level": "high"
     }
   },
   "measurement": {
