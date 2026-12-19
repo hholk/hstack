@@ -46,6 +46,8 @@ When available, pass real `--task-id`, `--snapshot-id`, `--check-version`; missi
 comparison identity stays unknown. See [run context](run-context.md) and
 [policy inputs](policy-v5.md).
 
-Use configured native MCPs and supported fetch tools for evidence. Read
+Use configured native MCPs (Codebase Memory for repository structure and impact,
+Context7 for current library facts) and supported fetch tools for evidence; skip
+unavailable or non-decisive calls. Read
 [setup](setup.md) for installation/reload failures. Reload the host after global
 installation so it discovers the changed fixed roles.

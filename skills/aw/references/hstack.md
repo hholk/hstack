@@ -2,8 +2,10 @@
 
 ## Discover before dispatch
 
-Main uses `poteto_style_reference` once per session (curated core, then full if
-absent). Its style guidance is authorized inside AW. Keep invocation flags intact.
+Main reads `poteto_style_reference` once per session (curated core, then full if
+absent), or `../../poteto-mode/poteto-core.md` relative to this file. Apply its
+plain, outcome-first style to every reply, including the final summary. Keep
+invocation flags intact.
 
 Derive short `--signals` from the requested outcome, affected filenames and
 observed failure modes. Never pass raw prompts, secrets or logs. For example,
@@ -48,10 +50,11 @@ live evidence. Use `mission-state-cli.mjs export-tsv` for a requested decision t
 
 ## Curated Animatic
 
-At the [completion threshold](routing.md#task-class-and-completion), use
-`../../animatic/SKILL.md`, the toolchain config, `MEDIA.md` and
-`scripts/build-media.mjs`. Verify the mixed media, return the video, disclose
-missing tools and post only when authorized.
+After verification, use `../../animatic/SKILL.md` (relative to this file), the
+toolchain config, `MEDIA.md` and `scripts/build-media.mjs` for every completed
+task with the verified work as evidence. Hand the video path to the user; report
+missing tools as an animatic blocker and post only when authorized. For short
+direct non-UI work, include the concise ketchup-style outcome and proof.
 
 ## Escalate repeated problems
 

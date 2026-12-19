@@ -12,8 +12,8 @@ Workers always use Venice `venice/deepseek-v4-1-flash-1214` (never
 | teacher | `aw-teacher` | `openai/gpt-6.3-astra#high` |
 | [teacher fallback](teacher.md#spend-and-availability) | `aw-venice-teacher` | `venice/openai-gpt-63-astra#high` |
 
-Workers deny recursive task calls and explicitly allow both MCP namespaces.
-Teacher denies all tools and uses `steps: 2`; `steps: 1` makes OpenCode send a
+Workers deny recursive task calls and explicitly allow both MCP namespaces
+(Codebase Memory and Context7). Teacher denies all tools and uses `steps: 2`; `steps: 1` makes OpenCode send a
 prefilled assistant turn that the Venice teacher model rejects. Generated workers use the playbook default `steps: 125`.
 The selected cell may require an earlier handback; the cap is not completion.
 Resume through `task_id` with new evidence only. Main validates n/N checks.
