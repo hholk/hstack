@@ -37,18 +37,25 @@ test("loads one resolved prompt profile under main-agent authority", () => {
   assert.doesNotMatch(skill, /HUMAN_REQUEST/)
 })
 
-test("uses AW v8 Hstack defaults and a scoped Animatic threshold", () => {
+test("uses AW v8 Hstack defaults and completes with Poteto summary and Animatic", () => {
   const skill = read("SKILL.md")
   const hstack = read("references/hstack.md")
-  const completion = skill.split("## Completion animatic")[1]
+  const routing = read("references/routing.md")
+  const completion = skill.split("## Completion summary and animatic")[1]
   assert.match(skill, /poteto-core\.md.*poteto-mode\/SKILL\.md/s)
+  assert.match(skill, /\.\.\/poteto-mode\/poteto-core\.md.*relative to this skill/s)
+  assert.match(skill, /final summary in Poteto style/)
   assert.match(skill, /recommended_hstack_skills/)
   assert.match(hstack, /poteto_style_reference/)
+  assert.match(completion, /final summary in Poteto style/)
+  assert.match(completion, /every\s+completed task/)
   assert.match(completion, /assurance: "reviewed"/)
   assert.match(completion, /user-visible UI changes/)
   assert.match(completion, /pull-request deliverables/)
   assert.match(completion, /explicit user requests/)
   assert.match(completion, /short direct non-UI work.*ketchup/is)
+  assert.match(hstack, /every\s+completed\s+task/)
+  assert.match(routing, /every completed task/)
 })
 
 test("keeps one active operating trial and explicit Hstack escalation", () => {
@@ -95,6 +102,8 @@ test("prefers useful MCP evidence without forcing redundant calls", () => {
   const worker = read("prompts/core/worker.md")
   assert.match(worker, /Codebase Memory/)
   assert.match(worker, /Context7/)
+  assert.match(skill, /Codebase Memory/)
+  assert.match(skill, /Context7/)
 
   assert.match(worker, /reuse.*supplied evidence|reuse sufficient supplied evidence/is)
 

@@ -54,10 +54,12 @@ Set `task_class` to one of `bugfix`, `feature`, `refactor`, `diagnosis`, `review
 `research`, `ui`, `release`, `ops`, `docs`, `architecture`, or `unknown`. Choose
 the class from the task's objective and the route from the first matching signal above.
 
-After verification, use [curated Animatic](hstack.md#curated-animatic) for
-`assurance: "reviewed"`, user-visible UI changes, PR deliverables, or an explicit
-request. Short direct tasks outside those cases get a concise `ketchup`-style
-summary with the outcome and verification evidence.
+After verification, write the final summary in Poteto style and use
+[curated Animatic](hstack.md#curated-animatic) for every completed task,
+including `assurance: "reviewed"`, user-visible UI changes, pull-request
+deliverables, or an explicit request. Hand the verified video to the user and
+report missing tools as a blocker. Short direct tasks also include a concise
+`ketchup`-style outcome and verification proof.
 
 ## Delegation and early advice
 

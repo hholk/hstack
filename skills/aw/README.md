@@ -124,9 +124,9 @@ The authoritative table and load paths are in
 | Worker fallback | Confirmed availability failures on unpinned routes | Terra medium |
 | Teacher | Material technical decisions, no tools | Codex Astra 6.3 (Venice Astra 6.3 fallback); Antigravity Gemini 4 Neon (`thought_level: "high"`) on T3 when main itself runs Astra |
 
-Install through Hstack for Poteto and curated Animatic. AW uses Animatic for
-reviewed work, user-visible UI changes, PR deliverables and explicit requests.
-Short direct non-UI work gets a concise outcome and verification summary.
+Install through Hstack for Poteto and curated Animatic. AW applies Poteto style
+to its final summary and uses Animatic for every verified completion. Short
+direct non-UI work also gets a concise ketchup-style outcome and proof.
 For UI work, use the [UI/UX acceptance reference](references/ui-ux.md).
 Cheap-model token share is descriptive.
 
