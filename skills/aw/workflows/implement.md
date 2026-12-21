@@ -1,5 +1,9 @@
 # Implement
 
+For a large write slice, main first verifies the teacher's preparation and
+passes the dispatch gate. Execute the ordered instructions and stop affected
+writes if a settled premise fails. Return evidence for main and the teacher.
+
 Use when desired behavior, scope, and verification are known.
 
 Before freezing the v2 brief, check for a project-local `verify-*` skill for
@@ -23,5 +27,5 @@ If a meaningful failing-before check is impractical, report why and run the clos
 executable behavior check; an unrun check remains UNKNOWN. Invoke `tdd` only when
 its full workflow is requested; reuse agreed seams. Documentation and configuration
 use a targeted probe without an artificial RED. The worker runs the declared
-verification and returns `DONE` or `TEACHER_REQUEST`; the main reruns the narrowest
+verification and returns `DONE` or `TEACHER_REQUEST`; main reruns the narrowest
 acceptance probe before accepting the result.

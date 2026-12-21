@@ -1,7 +1,7 @@
 interface:
-  display_name: "AW v8 · Astra decisions, workhorse execution"
-  short_description: "Workhorse execution with targeted Astra 6.3 decisions"
-  default_prompt: "Use $aw. Have the workhorse investigate, execute and verify. Route material technical choices to Astra 6.3 before acting and answer its questions with targeted evidence."
+  display_name: "AW v9 · Teacher-prepared implementation"
+  short_description: "Teacher-prepared decisions and focused worker execution"
+  default_prompt: "Use $aw. For large changes, have the teacher prepare verified decisions and concrete steps before dispatching workers. Ask workers for read-only evidence when needed."
 
 policy:
   allow_implicit_invocation: true

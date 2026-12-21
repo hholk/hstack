@@ -87,7 +87,8 @@ reasoning stays in output. These counts do not estimate a bill.
 `observed` counts known gross totals, `cache_observed` counts runs with a
 known cache split, and `breakdown_observed` also requires known output.
 Each mean uses only its corresponding sample. Only known splits contribute
-to `over_target`. Missing counters remain unknown. A mixed actor spanning
+to `over_target`, using each run's complexity and the published `targets`.
+Missing counters remain unknown. A mixed actor spanning
 Astra and another model cannot establish Astra spend.
 
 ## Diagnosis and comparison

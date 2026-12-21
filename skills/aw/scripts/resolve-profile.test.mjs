@@ -455,3 +455,16 @@ test("selects Antigravity Gemini 4 Neon as teacher on T3 when main itself runs A
   assert.equal(explicit.model, "gemini-4-neon")
   assert.equal(explicit.provider_instance_id, "antigravity")
 })
+
+test("standard and large teacher policies agree across Astra and Neon bindings", () => {
+  const input = { host: "t3", providerHost: "codex", role: "teacher", route: "teacher", astraSpent: 8400, astraCached: 5000 }
+  for (const mainModel of ["gpt-6.2-sol", "gpt-6.3-astra"]) {
+    for (const [complexity, target, max_asks, max_turns] of [["small", 4500, 2, 4], ["medium", 4500, 2, 4], ["large", 9000, 5, 7]]) {
+      const { teacher } = resolveSelection({ ...input, mainModel, complexity })
+      assert.equal(teacher.astra.target, target)
+      assert.equal(teacher.astra.remaining, target - 3400)
+      assert.equal(teacher.max_asks, max_asks)
+      assert.equal(teacher.max_turns, max_turns)
+    }
+  }
+})

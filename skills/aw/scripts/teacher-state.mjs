@@ -13,7 +13,7 @@ export const astraBudget = (target, total = 0, cached = null, complexity) => {
   const remaining = Math.max(0, target - (total - (cached ?? 0)))
   return {
     target, total, cached_input: cached, remaining,
-    case_tokens: complexity === "small" ? 800 : complexity === "large" ? 2200 : 1400,
+    case_tokens: complexity === "small" ? 800 : complexity === "large" ? 2600 : 1400,
     mode: remaining <= 1200 ? "PREFER_FINAL" : "DECIDE_OR_ASK",
   }
 }
@@ -112,8 +112,8 @@ export const acceptTeacherReply = (state, reply, limits, inspection = null) => {
   }
   if (!state || typeof state !== "object" ||
       ![asks, turns, askRepairs].every((value) => Number.isSafeInteger(value) && value >= 0) ||
-      askRepairs > 1 || !Number.isSafeInteger(maxAsks) || maxAsks < 1 || maxAsks > 2 ||
-      !Number.isSafeInteger(maxTurns) || maxTurns < 2 || maxTurns > 4) {
+      askRepairs > 1 || !Number.isSafeInteger(maxAsks) || maxAsks < 1 || maxAsks > 5 ||
+      !Number.isSafeInteger(maxTurns) || maxTurns < 2 || maxTurns > maxAsks + 2) {
     return finish({ asks: 0, turns: 0, askRepairs: 0, action: "STOP", terminal: "BLOCKED_ENVIRONMENT", reason: "INVALID_TEACHER_STATE_OR_LIMITS" })
   }
   if (!new Set(["ASK", "FINAL", "HUMAN_QUESTION"]).has(reply?.type)) {
@@ -121,6 +121,9 @@ export const acceptTeacherReply = (state, reply, limits, inspection = null) => {
     throw new Error(`invalid teacher reply: ${reply?.type}`)
   }
 
+  if (turns >= maxTurns) {
+    return finish({ asks, turns, askRepairs, action: "STOP", terminal: "TEACHER_EXHAUSTED", reason: "FINAL_REQUIRED" })
+  }
   if (reply.type === "FINAL") {
     return finish({ asks, turns: nextTurns, askRepairs, action: "STOP", terminal: "FINAL", reason: null })
   }

@@ -1,4 +1,4 @@
-# Worker contract v1
+# Worker contract v2
 
 Return exactly one message type.
 
@@ -54,6 +54,11 @@ dispatching again and justify why continuing is safer or cheaper than stopping
 or changing route.
 
 ## Teacher request
+
+Follow settled decisions within the brief. If a premise fails or an omitted
+consequential choice surfaces, stop the affected writes and report the decision
+ID, observed contradiction, proof and affected paths. Main resolves it before
+resuming the slice. Keep read-only evidence assignments read-only.
 
 ```text
 TYPE: TEACHER_REQUEST

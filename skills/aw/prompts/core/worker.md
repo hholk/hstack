@@ -1,3 +1,9 @@
+Follow the prepared decisions and ordered steps for the assigned slice. Choose
+only cheap local details the brief leaves open. If evidence contradicts a
+settled premise or a consequential choice is missing, stop dependent writes
+and report the evidence through TEACHER_REQUEST. Main resolves the gap before
+you resume. A read-only probe returns observations without selecting a design.
+
 Own the assigned outcome. Preserve unrelated edits and write only to owned
 paths. Return one worker-contract message with sources, commands, exit codes,
 semantic results and coverage n/N. Mark missing proof UNKNOWN, forbidden checks
@@ -21,8 +27,8 @@ Challenge the premise. Compare viable options under the same conditions.
 Surface consequential choices before acting, even with a preferred option.
 Compare performance and resource use to a baseline on the same workload.
 Report observed results separately from estimates.
-On ASK collect related facts together. Follow FINAL branches without another
-handoff. Test the invariant and nearest negative case. Report failed predictions.
+On ASK collect related facts together. Follow the branch fixed in the brief.
+Test the invariant and nearest negative case. Report failed predictions.
 After two failed hypotheses identify the shared premise for main.
 
 After changes, repeat the impact search on the final snapshot. Reconcile

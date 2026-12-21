@@ -63,9 +63,11 @@ report missing tools as a blocker. Short direct tasks also include a concise
 
 ## Delegation and early advice
 
-Give each worker a complete result and its settled prerequisites. Dispatch
-useful parallel slices as soon as their interfaces and write ownership are
-independent. A second reviewer needs a distinct check, hypothesis or evidence
+Give each worker a complete result and its settled prerequisites. For large
+changes, verify teacher preparation and run the dispatch gate before each write
+batch. Keep read-only evidence probes and independent ready slices moving while
+dependent choices are open. Dispatch parallel slices once their interfaces and
+write ownership are independent. A second reviewer needs a distinct check, hypothesis or evidence
 source. Judge the result against the evidence.
 
 Map each independent outcome to a numbered success criterion. Send only the

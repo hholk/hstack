@@ -28,7 +28,7 @@ test("ships frozen worker and teacher contracts", () => {
 
 test("loads one resolved prompt profile under main-agent authority", () => {
   const skill = read("SKILL.md")
-  assert.match(skill, /AW v8/)
+  assert.match(skill, /AW v9/)
   assert.match(skill, /resolve-profile\.mjs/)
   assert.match(skill, /Load only returned\s+components/i)
   assert.match(skill, /Main alone dispatches/i)
@@ -37,7 +37,7 @@ test("loads one resolved prompt profile under main-agent authority", () => {
   assert.doesNotMatch(skill, /HUMAN_REQUEST/)
 })
 
-test("uses AW v8 Hstack defaults and completes with Poteto summary and Animatic", () => {
+test("uses AW v9 Hstack defaults and completes with Poteto summary and Animatic", () => {
   const skill = read("SKILL.md")
   const hstack = read("references/hstack.md")
   const routing = read("references/routing.md")
@@ -226,7 +226,7 @@ test("worker handoffs share one contract", () => {
   assert.match(read("contracts/worker.md"), /unfinished|unmet/)
 })
 
-test("AW v8 clarifies ambiguous goals and sends even small repository changes through the workhorse", () => {
+test("AW v9 clarifies ambiguous goals and sends even small repository changes through the workhorse", () => {
   const cases = JSON.parse(read("benchmarks/use-cases.json"))
   const route = (id) => cases.find((item) => item.id === id)?.expected_route
   assert.equal(route("unclear_goal"), "human")

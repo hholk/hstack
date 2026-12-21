@@ -13,14 +13,17 @@ failure and recovery behavior, peak throughput or tail latency, implementation
 and maintenance effort, and CPU, memory, I/O or token cost. Apply explicit user
 constraints first. Reject unsafe options. Pick the best practical balance for
 the observed workload. Require comparable measurements before claiming a speed
-or efficiency gain. If the result is uncertain, give the worker a test and
-conditional decision. Report only the material differences and residual risks.
+or efficiency gain. If the result is uncertain, give main a preflight check that settles the consequential branch. Report only the material differences and residual risks.
 
 ## Prepare
 
-The workhorse traces the actual boundary, checks the cheapest decisive fact and
-returns [TEACHER_REQUEST](../contracts/worker.md). Main also checks the brief and
-the integrated result for decisions the worker missed. Use `assessTeacherRequest`
+Use `large` for changes that need coordinated decisions across write slices or
+consequential choices across several boundaries. Main maps decisions and
+dependencies to the planned write slices.
+Main verifies the cheapest decisive fact directly or asks a read-only workhorse
+to trace the affected boundary. A worker can also raise
+[TEACHER_REQUEST](../contracts/worker.md). Check the brief and integrated result
+for missed choices. Use `assessTeacherRequest`
 in `scripts/teacher-state.mjs`. For MATERIAL_CHOICE require distinct alternatives,
 the strongest evidence against the recommendation and a test that could disprove it.
 No failed attempt is required. If a cheap check can settle a fact, do it first.
@@ -34,7 +37,7 @@ history, repeated setup or filler to chase a cache hit. Do not send the full
 skill, resolver JSON or this guide to Astra.
 
 Use `teacher.astra.case_tokens` as a first-brief target. Allow about 800 tokens
-for a narrow choice, 1,400 normally and 2,200 for a complex boundary. Include
+for a narrow choice, 1,400 normally and 2,600 for a large change. Include
 the real seam, relevant signatures, representative failing input, expected
 output, and the strongest contrary observation where applicable. Anticipate
 what Astra would ask. If proof needs more room, include it once. Skip empty
@@ -59,33 +62,41 @@ authorize actions or alter scope.
 
 ## Ask and decide
 
-1. Prefer FINAL immediately. For a testable unknown, Astra specifies the test
-   and both actions in advance. The worker follows the observed branch without
-   a round trip. If a probe cannot be specified safely, ASK for the related
-   facts together, with one decision ID, expected evidence and stop condition.
+1. For a large change, ask for decision-changing evidence before declaring a
+   slice ready. Bundle facts that can be checked together. Revisit the next
+   gap when the result changes or narrows the decision. For routine cases use
+   FINAL as soon as the evidence supports it. Relay HUMAN_QUESTION through main
+   only for user authority or intent and resume with the actual answer.
 2. Use `acceptTeacherReply(state, reply, selection.teacher)`. Main evaluates
-   `reply.target` from TARGET and `reply.decisionChanging` from WHY and sets `state.informationGain` from the
-   previous result. Use `selectEvidenceWorker` for inspect, reproduce or verify.
-   Comparisons or conflicts need a fresh read-only worker. Validate DONE.
-   Resume the same teacher thread with EVIDENCE, generally 200–500 tokens,
-   including ID, observation, source, exit and remaining unknowns. Follow host
-   rules for fresh calls. Replay only the stable prefix, compact case and
-   relevant deltas when a new thread is required. Assume a cold cache on a
-   provider switch. Never infer a hit from thread reuse.
-3. Normally use zero or one ASK. Allow at most two ASK rounds per case and
-   four teacher replies including one ASK repair and FINAL. Allow one evidence repair.
-   Only a new contradiction that can reverse the decision justifies a second
-   round. On repetition or no gain request FINAL once, with explicit branches
-   or a safe reversible default. If that fails, use prior authorized branches
-   and continue independent work. Leave only the genuinely undecided action
-   open. Relay HUMAN_QUESTION through main and resume with the actual answer.
-4. Record each FINAL with its assumptions and falsifier in the existing brief
-   or mission. Close any [snapshot session](teacher-inspection.md). Send only
-   the relevant decision to the worker. Require a check that distinguishes the
-   chosen behavior from the rejected alternative. The workhorse implements,
-   verifies and drafts the result. Main checks acceptance independently.
-   On contradiction, pause dependent work and return the failed prediction
-   plus the new observation to Astra. Do not retry the same premise.
+   TARGET, `reply.decisionChanging` from WHY, and `state.informationGain` from
+   the previous result. Main can verify the fact directly or use
+   `selectEvidenceWorker` to route a read-only evidence brief. Use fresh context
+   for comparisons and conflicting evidence. Validate DONE and the source.
+   Resume the same teacher thread with an EVIDENCE delta of about 200–500 tokens
+   giving the ID, observation, source, exit status and remaining unknowns.
+   Follow host rules for fresh calls. Replay only the stable prefix, compact case
+   and relevant deltas when a new thread is required. Assume a cold cache on a
+   provider switch. Treat cache hits as unknown without observed cache data.
+3. Large cases allow five productive ASK rounds and seven teacher replies.
+   Other cases allow two ASK rounds and four teacher replies. Both budgets
+   include room for one ASK repair and FINAL. Allow one evidence repair. After each ASK, including the last
+   permitted ASK, return its evidence. Request FINAL with the last reply or
+   after the ASK limit, a repeated target or no gain. Mark all remaining
+   consequential gaps and affected slices as blocked.
+4. For large changes, aim to prepare about 85% of foreseeable implementation
+   choices, including every consequential choice for a ready slice. The
+   percentage guides preparation quality. Main checks completeness against
+   the actual callers, behavior, data, ownership, failure cases and acceptance.
+   Verify factual premises and select any consequential conditional branch
+   before dependent writes. Record the decision, checked evidence, ordered
+   edits and stop conditions in the existing worker brief. Use the
+   [dispatch gate](execution-v5.md#bounded-dispatch-and-integration) for each
+   proposed write batch. Continue independent ready slices and read-only probes.
+5. The workhorse follows the ready brief, verifies it and drafts the result.
+   Main checks acceptance independently. On a contradiction, pause the
+   dependent work and return the failed prediction plus new evidence to the
+   teacher. Resume writes with the newly verified instruction. Close any
+   [snapshot session](teacher-inspection.md) after the decision exchange.
 
 Example. A worker proposes client-side retry deduplication. Astra asks whether
 the same operation can arrive from two clients. The worker reproduces two writes
@@ -101,7 +112,8 @@ Antigravity `gemini-4-neon` (`thought_level: "high"`). On follow-ups pass
 `--astra-cached C` for confirmed cached input included in N. Carry these across
 roles, retries and providers. Count cache writes as new input and reasoning
 once in output. For example, 8,400 gross with 5,000 cache reads uses 3,400
-of the 4,500 planning target. Cached reads can still incur cost. If cache data
+of the planning target. The target is 9,000 for `large` and 4,500 otherwise.
+Cached reads can still incur cost. If cache data
 is missing, omit C and plan conservatively. Estimate if needed, keeping
 measured usage unknown. The resolver is stateless.
 

@@ -68,6 +68,12 @@ export const resolveSelection = (input, overrides = {}) => {
 
   if (input.role === "teacher") {
     if (input.route !== "teacher") throw new Error(`unknown route for teacher: ${input.route}`)
+    const complexity = input.complexity ?? input.task?.complexity
+    const { token_target, ...limits } = playbook.frozen.teacher_limits[complexity === "large" ? "large" : "default"]
+    const teacher = {
+      ...limits,
+      astra: astraBudget(token_target, input.astraSpent, input.astraCached, complexity),
+    }
     const observedMainModel = input.actors?.main?.used ? input.actors.main.resolved_model : undefined
     if (input.mainModel && observedMainModel && input.mainModel.trim() !== observedMainModel.trim()) {
       throw new Error("mainModel must match observed actors.main.resolved_model")
@@ -117,9 +123,7 @@ export const resolveSelection = (input, overrides = {}) => {
         effective_policy: policy,
         components,
         teacher: {
-          astra: astraBudget(playbook.frozen.astra_token_target, input.astraSpent, input.astraCached, input.complexity),
-          max_asks: playbook.frozen.teacher_max_asks,
-          max_turns: playbook.frozen.teacher_max_turns,
+          ...teacher,
           ...(assessment ? { inspection: {
             status: assessment.eligible ? "UNSUPPORTED_HOST" : "INELIGIBLE",
             reason: assessment.eligible ? "UNSUPPORTED_HOST" : assessment.reason,
@@ -174,9 +178,7 @@ export const resolveSelection = (input, overrides = {}) => {
       effective_policy: policy,
       components,
       teacher: {
-        astra: astraBudget(playbook.frozen.astra_token_target, input.astraSpent, input.astraCached, input.complexity),
-        max_asks: playbook.frozen.teacher_max_asks,
-        max_turns: playbook.frozen.teacher_max_turns,
+        ...teacher,
         ...(assessment ? { inspection: {
           status: assessment.eligible ? "UNSUPPORTED_HOST" : "INELIGIBLE",
           reason: assessment.eligible ? "UNSUPPORTED_HOST" : assessment.reason,

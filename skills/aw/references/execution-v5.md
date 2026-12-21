@@ -14,6 +14,7 @@ Before dispatch, call `validateTaskBrief(brief)`. Version 2 replaces the old bri
 const brief = {
   version: 2,
   assurance: "direct",
+  complexity: "small",
   task_id: "task-a",
   objective_revision: "objective-2",
   snapshot_id: "tree-3",
@@ -192,7 +193,34 @@ Use canonical repository-relative paths. An empty list means read-only work.
 Reviewed work needs a passing contract review before work or completion-review
 dispatch. Review purposes have empty write paths; completion review also requires
 no active workers. Builder IDs include observed native identities, excluding review
-actors. Parent and child directories and case variants overlap for ownership purposes.
+actors.
+
+Use the same brief complexity as the resolver. Every proposed write requires
+`brief.complexity` to be `small`, `medium` or `large`. Large writes require
+`worker.preparation` for the assigned slice:
+
+```js
+preparation: {
+  snapshot_id: brief.snapshot_id,
+  teacher_ref: "decision:import-display-D2",
+  main_evidence_ref: "evidence:caller-and-baseline",
+  steps: ["Change only the retry formatter according to the agreed display rule"],
+  stop_conditions: ["Stop before writing if the public input contract differs"],
+  local_discretion: "Local identifiers",
+  open_material_decisions: [],
+}
+```
+
+Set `teacher_ref` to the applicable FINAL and `main_evidence_ref` to main's
+verification of the premises and the handoff. Carry each unresolved material
+decision ID in `open_material_decisions`. The gate rejects unprepared, stale
+and blocked write slices. Read-only work and independently ready slices can be
+submitted separately. Main verifies that the references exist, the steps carry
+the decisions and the scope covers the actual code. The gate checks the
+supplied record. Host tools still require main to call it before dispatch.
+Use the result of the mission `dispatch` event when running a mission.
+
+Parent and child directories and case variants overlap for ownership purposes.
 Drive paths, globs and control characters are rejected. Main must resolve
 symlinks and filesystem aliases before assigning ownership.
 

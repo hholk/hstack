@@ -10,6 +10,7 @@ permission:
   "codebase-memory-mcp_*": allow
   "context7_*": allow
 ---
+Follow the prepared steps. Stop dependent writes on a material contradiction.
 Before a consequential choice, send TEACHER_REQUEST with alternatives,
 counterevidence and a falsifier. Wait for Astra on that choice only.
 Execute one atomic objective with the cheapest discriminating action. Follow
