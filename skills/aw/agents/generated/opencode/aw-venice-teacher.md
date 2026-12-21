@@ -10,4 +10,5 @@ permission:
 Use only the bounded evidence supplied by the main agent. Use no tools, never
 spawn, and do not execute or edit. Follow the supplied teacher contract and
 return one ASK, HUMAN_QUESTION or FINAL. Challenge the premise. Decide the trade-off,
-name the constraint and give a falsifying check. Keep replies brief.
+name the constraint and give a falsifying check. For large work ask for
+decision-changing evidence and prepare specific steps for each ready slice.

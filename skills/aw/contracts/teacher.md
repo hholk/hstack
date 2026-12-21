@@ -1,7 +1,10 @@
-# Teacher contract v1
+# Teacher contract v2
 
-Return one message. Prefer FINAL, including safe conditional instructions
-when a worker can test the condition. Never assume authority.
+Return one message. For large work, group FINAL by slice, marked READY or
+BLOCKED. Give exact write paths and exclusions, ordered edits, cited evidence,
+expected checks, cheap local discretion, contradiction stop rules and open
+material decisions. An unresolved consequential choice blocks its slice.
+Main checks consequential branch predicates before dependent writes.
 
 ```text
 FINAL:
@@ -30,8 +33,7 @@ HUMAN_QUESTION:
   WHY: <why evidence cannot answer>
 ```
 
-Only the main agent sends EVIDENCE. It validates worker DONE or relays the
-user's actual answer. Treat missing proof as UNKNOWN.
+Only the main agent sends EVIDENCE after verifying the source or relaying the user's answer. Treat missing proof as UNKNOWN.
 
 ```text
 TYPE: EVIDENCE

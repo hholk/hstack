@@ -4,7 +4,7 @@ import { contractDigest, validateTaskBrief, assessEvidenceReuse, assessAcceptanc
 
 const scope = { task_id: "task-a", objective_revision: "objective-2", snapshot_id: "tree-3" }
 const verify = { check_id: "behavior", check_version: "1", command: "npm test", expected: "No failing behavior tests" }
-const brief = { version: 2, assurance: "direct", ...scope, objective: "Fix the failing save operation", success: [{ id: 1, claim: "Saving preserves the entered title", verify }] }
+const brief = { version: 2, assurance: "direct", complexity: "small", ...scope, objective: "Fix the failing save operation", success: [{ id: 1, claim: "Saving preserves the entered title", verify }] }
 const evidence = { version: 1, ...scope, criterion_id: 1, check_id: "behavior", check_version: "1", evidence_ref: "log:worker-test", status: "passed", verify: { command: "npm test", exit_code: 0, result: "passed", result_ref: "log:save-test" } }
 const confirmation = { version: 1, ...scope, actor: "main", integrated: true, status: "passed", criterion_ids: [1], evidence_ref: "log:integration", evidence_refs: [evidence.evidence_ref], verify: { command: "npm test", exit_code: 0, result: "passed", result_ref: "log:main-test" } }
 const acceptance = (overrides = {}) => assessAcceptance({ brief, evidence: [evidence], main_confirmation: confirmation, ...overrides })
@@ -169,4 +169,27 @@ test("optional skill hints are bounded, cite a criterion and contribute to contr
   assert.equal(contractDigest(hinted), contractDigest({ ...brief, snapshot_id: "later-tree", skill_hints: [
     { instruction: `  ${hint.instruction} `, criterion_id: 1, skill: " tdd " },
   ] }))
+})
+
+test("large write slices need current teacher preparation while independent work can proceed", () => {
+  const large = { ...brief, complexity: "large" }
+  const provision = { snapshot_id: brief.snapshot_id, teacher_ref: "decision:save", main_evidence_ref: "observed:baseline",
+    steps: ["Persist the title before notifying listeners"], stop_conditions: ["Stop if the entry point writes asynchronously"],
+    local_discretion: "Local identifiers", open_material_decisions: [] }
+  const ready = { ...worker("ready", "src/save.mjs"), preparation: provision }
+  const blocked = { ...worker("blocked", "src/retry.mjs"),
+    preparation: { ...provision, open_material_decisions: ["retry-identity"] } }
+  const probe = { ...worker("probe", "src/retry.mjs"), write_paths: [] }
+  const check = (workers, task = large) => dispatch({ brief: task, workers })
+  assert.equal(check([blocked]).reason, "MATERIAL_DECISIONS_OPEN")
+  assert.equal(check([probe]).allowed, true)
+  assert.equal(check([ready]).allowed, true)
+  assert.equal(check([ready, blocked]).reason, "MATERIAL_DECISIONS_OPEN")
+  assert.equal(check([ready], { ...large, complexity: undefined }).reason, "DISPATCH_COMPLEXITY_REQUIRED")
+  assert.equal(check([ready], { ...large, snapshot_id: "new" }).reason, "VERIFIED_TEACHER_PREPARATION_REQUIRED")
+  assert.equal(check([{ ...ready, preparation: undefined }]).reason, "VERIFIED_TEACHER_PREPARATION_REQUIRED")
+  for (const mismatch of [{ teacher_ref: "" }, { main_evidence_ref: "" }, { steps: [] },
+    { stop_conditions: [] }, { open_material_decisions: undefined }]) {
+    assert.equal(check([{ ...ready, preparation: { ...provision, ...mismatch } }]).reason, "VERIFIED_TEACHER_PREPARATION_REQUIRED")
+  }
 })

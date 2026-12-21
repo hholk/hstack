@@ -60,7 +60,7 @@ const doctor = (stateDir) => inspectStore(stateDir, (records) => {
   return {
     schema_version: 4,
     valid_runs: records.length,
-    attestation_coverage: { v6: coverage(6), v7: coverage(7), v8: coverage(8) },
+    attestation_coverage: { v6: coverage(6), v7: coverage(7), v8: coverage(8), v9: coverage(9) },
     token_coverage: {
       runs: runs.length,
       any_observed: runs.filter((run) => Object.values(run.actors).some(tokenObserved)).length,
@@ -160,7 +160,8 @@ try {
     const registry = JSON.parse(readFileSync(new URL("../prompts/profiles.json", import.meta.url), "utf8"))
     const models = new Set([registry.teacher_bindings, registry.teacher_fallback_bindings]
       .flatMap((bindings) => Object.values(bindings).map(({ model }) => model)))
-    const target = playbook.frozen.astra_token_target
+    const { default: ordinary, large } = playbook.frozen.teacher_limits
+    const targets = { default: ordinary.token_target, large: large.token_target }
     const current = records.filter((run) => run.playbook_version === playbook.version)
     const actorModels = (actor) => (actor.resolved_model || "").replace(/^mixed:/, "").split(",")
     const totals = current.map((run) => {
@@ -175,7 +176,8 @@ try {
       const cached = sum("cached_input_tokens")
       const output = sum("output_tokens")
       const fresh = cached === null ? null : total - cached
-      return { total, cached, output, fresh, input: fresh === null || output === null ? null : fresh - output }
+      const target = run.task.complexity === "large" ? targets.large : targets.default
+      return { total, cached, output, fresh, target, input: fresh === null || output === null ? null : fresh - output }
     })
     const observed = totals.filter(Boolean)
     const fresh = observed.filter((row) => row.fresh !== null)
@@ -187,10 +189,10 @@ try {
       schema_version: 4,
       runs: runs.length,
       excluded_records: invalidRecords.length,
-      astra: { playbook: playbook.version, target, observed: observed.length, unknown: totals.length - observed.length,
+      astra: { playbook: playbook.version, targets, observed: observed.length, unknown: totals.length - observed.length,
         average_tokens: average(observed.map((row) => row.total)), cache_observed: fresh.length,
         average_cached_input: average(fresh.map((row) => row.cached)), average_non_cached: average(fresh.map((row) => row.fresh)),
-        over_target: fresh.filter((row) => row.fresh > target).length, breakdown_observed: split.length,
+        over_target: fresh.filter((row) => row.fresh > row.target).length, breakdown_observed: split.length,
         average_new_input: average(split.map((row) => row.input)), average_output: average(split.map((row) => row.output)) },
       ask_count: asks.length,
       answer_rate: asks.length ? asks.filter((turn) => turn.evidence_received === true).length / asks.length : null,

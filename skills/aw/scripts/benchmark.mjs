@@ -144,12 +144,10 @@ const teacherBindingMatches = (selection) => {
 }
 const teachersMatch = (host) => teacherBindingMatches(teacherSelections.find((item) => item.host === host))
   && teacherBindingMatches(resolveSelection({ host, role: "teacher", route: "teacher", primaryFailure: "provider-outage" }, selectionOverrides))
-const limits = teacherSelections[0].teacher
-const atAskLimit = acceptTeacherReply({ asks: limits.max_asks, turns: limits.max_asks }, { type: "ASK", valid: true }, limits)
-const atTurnLimit = acceptTeacherReply({ asks: 1, turns: limits.max_turns }, { type: "ASK", valid: true }, limits)
-const belowLimit = acceptTeacherReply({ asks: 0, turns: 0 }, { type: "ASK", valid: true }, limits)
+const largeTeacherSelections = ["codex", "opencode"].map((host) => resolveSelection({ host, role: "teacher", route: "teacher", complexity: "large" }, selectionOverrides))
+const teacherLimits = [...teacherSelections, ...largeTeacherSelections].map(({ teacher }) => teacher)
 const result = {
-  version: "v8",
+  version: "v9",
   playbook_version: playbook.version,
   entrypoint,
   teacher_prompt: teacherPrompt,
@@ -180,10 +178,17 @@ const result = {
     codex_astra_teacher: teachersMatch("codex"),
     opencode_astra_teacher: teachersMatch("opencode"),
     no_venice_sol: !`${runtime}\n${teacher}`.includes("venice/openai-gpt-56-sol"),
-    teacher_frozen_limits: limits.max_asks === 2 && limits.max_turns === 4
-      && teacherSelections.every((item) => item.teacher.max_asks === 2 && item.teacher.max_turns === 4),
-    teacher_ask_cap: belowLimit.action === "COLLECT_EVIDENCE" && atAskLimit.action === "FORCE_FINAL",
-    teacher_turn_cap: atTurnLimit.terminal === "TEACHER_EXHAUSTED",
+    teacher_frozen_limits: teacherSelections.every(({ teacher }) =>
+      teacher.max_asks === 2 && teacher.max_turns === 4 && teacher.astra.target === 4500)
+      && largeTeacherSelections.every(({ teacher }) =>
+        teacher.max_asks === 5 && teacher.max_turns === 7 && teacher.astra.target === 9000),
+    teacher_ask_cap: teacherLimits.every((limits) => {
+      const ask = { type: "ASK", valid: true }
+      return acceptTeacherReply({}, ask, limits).action === "COLLECT_EVIDENCE" &&
+        acceptTeacherReply({ asks: limits.max_asks, turns: limits.max_asks }, ask, limits).action === "FORCE_FINAL"
+    }),
+    teacher_turn_cap: teacherLimits.every((limits) =>
+      acceptTeacherReply({ asks: 1, turns: limits.max_turns - 1 }, { type: "ASK", valid: true }, limits).terminal === "TEACHER_EXHAUSTED"),
     teacher_handback_threshold: playbook.defaults.teacher_after_failed_hypotheses === 2
       && defaultWorkers.every((item) => item.budget.failed_hypotheses === 2),
     custom_runtime_removed: obsolete.length === 0,

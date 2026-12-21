@@ -256,6 +256,23 @@ export const resolveAuthority = ({ task_id, objective_revision, decision_id, sco
   return decision(false, "HUMAN_DECISION_REQUIRED", { action: answer ? "WAIT" : "ASK_ONCE", decision_id: answer?.decision_id ?? decision_id })
 }
 
+const assessWritePreparation = (brief, worker) => {
+  if (!["small", "medium", "large"].includes(brief.complexity)) return decision(false, "DISPATCH_COMPLEXITY_REQUIRED")
+  if (brief.complexity !== "large") return decision(true, null)
+  const prepared = worker.preparation
+  const concreteSteps = (items) => Array.isArray(items) && items.length > 0 && items.every(text)
+  if (!prepared || prepared.snapshot_id !== brief.snapshot_id ||
+      ![prepared.teacher_ref, prepared.main_evidence_ref, prepared.local_discretion].every(text) ||
+      !concreteSteps(prepared.steps) || !concreteSteps(prepared.stop_conditions) ||
+      !Array.isArray(prepared.open_material_decisions) || !prepared.open_material_decisions.every(text)) {
+    return decision(false, "VERIFIED_TEACHER_PREPARATION_REQUIRED", { worker_id: worker.id })
+  }
+  if (prepared.open_material_decisions.length) {
+    return decision(false, "MATERIAL_DECISIONS_OPEN", { worker_id: worker.id })
+  }
+  return decision(true, null)
+}
+
 export const assessDispatch = ({ brief, contract_review, builder_ids = [], purpose, workers = [], active_workers = [], dispatched_ids = [], parent_role = "main", integration,
   host_cap = 6, requested_concurrency = 6 } = {}) => {
   if (parent_role !== "main") return decision(false, "MAIN_DISPATCH_ONLY")
@@ -292,6 +309,10 @@ export const assessDispatch = ({ brief, contract_review, builder_ids = [], purpo
     if (objectives.has(objective)) return decision(false, "DUPLICATE_WORKER_OBJECTIVE")
     objectives.add(objective)
     if (worker.write_paths.some((path) => path.startsWith("/") || path.split("/").some((part) => ["", ".", ".."].includes(part)) || /[\\:*?\[\]{}\x00-\x1f]/.test(path))) return decision(false, "CANONICAL_WRITE_PATHS_REQUIRED")
+    if (worker.write_paths.length > 0 && workers.includes(worker)) {
+      const readiness = assessWritePreparation(brief, worker)
+      if (!readiness.allowed) return readiness
+    }
     if (combined.length > 1 && worker.write_paths.length > 0) {
       if (!text(worker.worktree_id) || worker.isolated !== true || worker.writable !== true || worker.worktree_ready !== true || worktrees.includes(worker.worktree_id)) return decision(false, "ISOLATED_WRITABLE_WORKTREES_REQUIRED")
       worktrees.push(worker.worktree_id)

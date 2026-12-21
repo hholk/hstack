@@ -3,7 +3,7 @@ import { contractDigest } from "../execution-state.mjs"
 export const fixture = () => {
   const scope = { task_id: "save-title", objective_revision: "1", snapshot_id: "tree-1" }
   const verify = { check_id: "save", check_version: "1", command: "node --test save.test.mjs", expected: "The title survives reload" }
-  const brief = { version: 2, ...scope, assurance: "reviewed", objective: "Save and reload a title",
+  const brief = { version: 2, ...scope, assurance: "reviewed", complexity: "small", objective: "Save and reload a title",
     sources: [{ id: "request", kind: "request", text: "Save the title and preserve it after reload.", source_ref: "user:1" }],
     requirements: [{ id: "persist", claim: "The title survives reload", source_ids: ["request"], criterion_ids: [1] }],
     success: [{ id: 1, claim: "The saved title is visible after reload", verify }] }

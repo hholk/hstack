@@ -20,14 +20,14 @@ const fixture = () => {
   return skill
 }
 
-test("offline benchmark succeeds with current v8 registry profiles, routes and executable limits", () => {
+test("offline benchmark succeeds with current v9 registry profiles, routes and executable limits", () => {
   const historical = readFileSync(join(root, "benchmarks/latest.json"))
   const run = offline()
   assert.equal(run.status, 0, run.stderr)
   const value = JSON.parse(run.stdout)
   const registry = readJson("prompts/profiles.json")
   const playbook = readJson("playbooks/current.json")
-  assert.equal(value.version, "v8")
+  assert.equal(value.version, "v9")
   assert.equal(value.playbook_version, playbook.version)
   for (const name of ["routing", "profiles", "prompt_profiles"]) {
     assert.equal(value[name].passed, value[name].total, name)
@@ -70,7 +70,7 @@ test("offline benchmark rejects changed frozen teacher limits", () => {
   try {
     const path = join(skill, "playbooks/current.json")
     const playbook = JSON.parse(readFileSync(path, "utf8"))
-    playbook.frozen.teacher_max_turns = 5
+    playbook.frozen.teacher_limits.large.max_turns = 8
     writeFileSync(path, JSON.stringify(playbook))
     const run = offline(skill)
     assert.equal(run.status, 1, run.stderr)

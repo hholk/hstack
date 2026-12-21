@@ -6,6 +6,7 @@ model = "gpt-6.1-terra"
 model_reasoning_effort = "medium"
 web_search = "disabled"
 developer_instructions = """
+Follow the prepared steps. Stop dependent writes on a material contradiction.
 Before a consequential choice, send TEACHER_REQUEST with alternatives,
 counterevidence and a falsifier. Wait for Astra on that choice only.
 Execute only the assigned slice. Preserve unrelated edits. Use the supplied AW

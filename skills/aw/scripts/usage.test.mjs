@@ -378,7 +378,7 @@ test("doctor reports store exclusions and coverage without echoing payloads or c
   assert.deepEqual(report.files["runs.jsonl"], { valid: 2, excluded: { "invalid-json": 1, "legacy-schema": 1,
     "foreign-monitor": 1, "foreign-kind": 1, "unsupported-schema": 1, "invalid-run": 1 } })
   assert.deepEqual(report.files["attestations.jsonl"], { valid: 1, excluded: { "invalid-json": 1, "invalid-attestation": 1, "legacy-schema": 1 } })
-  assert.deepEqual(report.attestation_coverage, { v6: { runs: 1, attested: 0 }, v7: { runs: 1, attested: 1 }, v8: { runs: 0, attested: 0 } })
+  assert.deepEqual(report.attestation_coverage, { v6: { runs: 1, attested: 0 }, v7: { runs: 1, attested: 1 }, v8: { runs: 0, attested: 0 }, v9: { runs: 0, attested: 0 } })
   assert.deepEqual(report.token_coverage, { runs: 2, any_observed: 2, complete: 1, main: 2, worker: 1, teacher: 0 })
   assert.equal(report.active_trial, null)
   assert.deepEqual([runsPath, attestationsPath].map((path) => readFileSync(path, "utf8")), original)
@@ -387,8 +387,8 @@ test("doctor reports store exclusions and coverage without echoing payloads or c
 test("teacher report counts Astra main and Venice teacher together and keeps missing usage unknown", (t) => {
   const stateDir = mkdtempSync(join(tmpdir(), "aw-astra-"))
   t.after(() => rmSync(stateDir, { recursive: true, force: true }))
-  for (const id of ["known", "unknown", "no-cache-data"]) {
-    const item = run({ runID: id, recipe: "acceptance-routing-v8", taskID: id, mainTokens: 25,
+  for (const id of ["known", "unknown", "no-cache-data", "large"]) {
+    const item = run({ runID: id, recipe: "acceptance-routing-v9", taskID: id, mainTokens: 25,
       teacher: [{ turn: 1, response_type: "FINAL", actionable: true }] })
     item.actors.main.requested_model = item.actors.main.resolved_model = "gpt-6.3-astra"
     item.actors.teacher.requested_model = item.actors.teacher.resolved_model = "venice/openai-gpt-63-astra"
@@ -396,13 +396,17 @@ test("teacher report counts Astra main and Venice teacher together and keeps mis
     item.actors.main.cached_input_tokens = 10
     item.actors.main.output_tokens = 5
     if (id === "known") Object.assign(item.actors.teacher, { cached_input_tokens: 4000, output_tokens: 1000 })
+    if (id === "large") {
+      item.task.complexity = "large"
+      Object.assign(item.actors.teacher, { cached_input_tokens: 2000, output_tokens: 1000 })
+    }
     if (id === "unknown") item.actors.teacher.token_source = "unknown"
     appendRun(item, stateDir)
   }
   const result = spawnSync(process.execPath, [usageScript, "teacher"], { encoding: "utf8", env: { ...process.env, AW_STATE_DIR: stateDir } })
   assert.equal(result.status, 0, result.stderr)
-  assert.deepEqual(JSON.parse(result.stdout).astra, { playbook: "acceptance-routing-v8", target: 4500,
-    observed: 2, unknown: 1, over_target: 0, average_tokens: 8015, cache_observed: 1,
-    average_cached_input: 4010, average_non_cached: 4005, breakdown_observed: 1,
-    average_new_input: 3000, average_output: 1005 })
+  assert.deepEqual(JSON.parse(result.stdout).astra, { playbook: "acceptance-routing-v9", targets: { default: 4500, large: 9000 },
+    observed: 3, unknown: 1, over_target: 0, average_tokens: 8015, cache_observed: 2,
+    average_cached_input: 3010, average_non_cached: 5005, breakdown_observed: 2,
+    average_new_input: 4000, average_output: 1005 })
 })

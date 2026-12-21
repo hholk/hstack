@@ -1,4 +1,4 @@
-# AW v8 · Astra decisions, workhorse execution
+# AW v9 · Teacher-prepared implementation
 
 AW is a native subagent supervision skill for Codex and OpenCode, including
 T3 provider delegation backed by either host. Invoke it with `$aw` or `/aw`.
@@ -12,17 +12,16 @@ robustness, pragmatism and resource efficiency before consequential choices.
 The workhorse measures, implements and verifies. Main owns integration and
 acceptance. See the [decision loop](references/teacher.md).
 
-The goal is **99.9% of Astra 6.3 quality** with a planning target of **4,500
-Astra tokens per task excluding confirmed cache reads**. This soft target
-never prevents an essential decision. Compare blind, identical
-task/snapshot/check pairs against full Astra 6.3. Report the fraction of
-Astra-passing cases AW also passes, sample size, uncertainty, regressions,
-unknowns and spend. A critical regression blocks promotion. Offline routing
-tests cannot establish parity. Use `node scripts/usage.mjs teacher` to see
-gross totals, cache reads, new input, output and gaps. Keeping the current main on Astra can exceed the
-target even with zero teacher calls.
+For large changes, the teacher prepares about 85% of foreseeable choices and
+resolves every consequential choice before the affected write slice starts.
+Main verifies the evidence and freezes concrete instructions, checks and stop
+conditions. Workers implement ready slices and report material contradictions.
+Large teacher cases plan for 9,000 tokens excluding confirmed cache reads and
+allow up to five evidence requests. Ordinary cases retain 4,500 tokens and two
+requests. These are planning targets. Use `node scripts/usage.mjs teacher` to
+inspect observed usage and gaps.
 
-AW v8 discovers installed Hstack methods from route, task class and short
+AW v9 discovers installed Hstack methods from route, task class and short
 observations (e.g. `--signals SKILL.md` or `--signals ui-race,async-flags`).
 It returns up to two eligible worker suggestions and skips manual-only skills.
 The workhorse applies the useful checks and reports evidence per criterion. Operating learning

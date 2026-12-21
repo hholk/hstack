@@ -113,7 +113,7 @@ test("a material choice precedes failure and needs distinct options, counterevid
 test("cache hits free planning room and the soft target never blocks a critical decision", () => {
   const warm = astraBudget(4500, 9000, 7000, "large")
   assert.equal(warm.remaining, 2500)
-  assert.equal(warm.case_tokens, 2200)
+  assert.equal(warm.case_tokens, 2600)
   assert.equal(astraBudget(4500, 0, null, "small").case_tokens, 800)
   const cold = astraBudget(4500, 9000)
   assert.equal(cold.cached_input, null)
@@ -125,4 +125,28 @@ test("cache hits free planning room and the soft target never blocks a critical 
   assert.equal(reply("HUMAN_QUESTION").action, "ASK_HUMAN")
   for (const spent of [-1, 0.1, NaN, null]) assert.throws(() => astraBudget(4500, spent), /invalid Astra/)
   assert.throws(() => astraBudget(4500, 400, 401), /invalid Astra/)
+})
+
+test("large cases collect five productive ASKs with one repair and still accept FINAL", () => {
+  const limits = { max_asks: 5, max_turns: 7 }
+  for (const repair of [false, true]) {
+    let state = {}
+    if (repair) {
+      state = acceptTeacherReply(state, { type: "ASK", valid: false }, limits)
+      assert.equal(state.action, "REPAIR_ASK")
+    }
+    for (let ask = 1; ask <= 5; ask++) {
+      state = acceptTeacherReply({ ...state, informationGain: true },
+        { type: "ASK", valid: true, target: `Decision gap ${ask}`, decisionChanging: true }, limits)
+      assert.equal(state.action, "COLLECT_EVIDENCE")
+      assert.equal(state.asks, ask)
+    }
+    const extra = acceptTeacherReply({ ...state, informationGain: true },
+      { type: "ASK", valid: true, target: "Sixth question", decisionChanging: true }, limits)
+    assert.equal(extra.action, repair ? "STOP" : "FORCE_FINAL")
+    const final = acceptTeacherReply(state, { type: "FINAL" }, limits)
+    assert.equal(final.terminal, "FINAL")
+    assert.equal(final.turns, repair ? 7 : 6)
+    if (repair) assert.equal(acceptTeacherReply(final, { type: "FINAL" }, limits).terminal, "TEACHER_EXHAUSTED")
+  }
 })
