@@ -46,6 +46,16 @@ test("active recipe uses one output contract and bounded context", () => {
   assert.match(runtime, /first actual worker execution per unchanged session/is)
 })
 
+test("Codex in T3 uses the session-bound delegation tools", () => {
+  const runtime = read("references/runtimes-codex.md")
+  const delegation = runtime.split("## T3 Code delegation")[1]
+  assert.ok(delegation, "Missing T3 delegation instructions")
+  assert.match(delegation, /mcp__t3_code[.]orchestrator_capabilities[\s\S]*mcp__t3_code_direct[.]delegate_task/)
+  assert.match(delegation, /parentThreadId/)
+  assert.match(delegation, /Do not\s+substitute[\s\S]*t3vps[\s\S]*native\s+subagent/)
+  assert.match(delegation, /tools\/list[\s\S]*BLOCKED_ENVIRONMENT/)
+})
+
 test("DeepSeek 1214 roles retain worker and reviewer permissions", () => {
   for (const role of ["worker", "reviewer"]) {
     const name = "aw-deepseek-" + role
