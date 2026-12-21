@@ -162,18 +162,23 @@
       "tier": "core"
     },
     {
-      "name": "chief-of-staff",
-      "path": "skills/in-progress/chief-of-staff",
-      "tier": "experimental"
-    },
-    {
       "name": "claude-handoff",
       "path": "skills/in-progress/claude-handoff",
       "tier": "experimental"
     },
     {
+      "name": "ea",
+      "path": "skills/in-progress/ea",
+      "tier": "experimental"
+    },
+    {
       "name": "loop-me",
       "path": "skills/in-progress/loop-me",
+      "tier": "experimental"
+    },
+    {
+      "name": "perfect-docs",
+      "path": "skills/in-progress/perfect-docs",
       "tier": "experimental"
     },
     {
@@ -257,13 +262,13 @@
       "tier": "core"
     },
     {
-      "name": "setup-pre-commit",
-      "path": "skills/misc/setup-pre-commit",
+      "name": "no-comments",
+      "path": "skills/no-comments",
       "tier": "core"
     },
     {
-      "name": "no-comments",
-      "path": "skills/no-comments",
+      "name": "no-prose",
+      "path": "skills/no-prose",
       "tier": "core"
     },
     {
@@ -489,6 +494,81 @@
     {
       "name": "design-taste-frontend",
       "path": "skills/taste-skill",
+      "tier": "core"
+    },
+    {
+      "name": "taste-brand-mark",
+      "path": "skills/taste-skill/subskills/brand-mark",
+      "tier": "core"
+    },
+    {
+      "name": "taste-style-character",
+      "path": "skills/taste-skill/subskills/character",
+      "tier": "core"
+    },
+    {
+      "name": "taste-data-picture",
+      "path": "skills/taste-skill/subskills/data-picture",
+      "tier": "core"
+    },
+    {
+      "name": "taste-illustrate",
+      "path": "skills/taste-skill/subskills/illustrate",
+      "tier": "core"
+    },
+    {
+      "name": "taste-image-direction",
+      "path": "skills/taste-skill/subskills/image-direction",
+      "tier": "core"
+    },
+    {
+      "name": "taste-style-index",
+      "path": "skills/taste-skill/subskills/index",
+      "tier": "core"
+    },
+    {
+      "name": "taste-mascot",
+      "path": "skills/taste-skill/subskills/mascot",
+      "tier": "core"
+    },
+    {
+      "name": "taste-style-objects",
+      "path": "skills/taste-skill/subskills/objects",
+      "tier": "core"
+    },
+    {
+      "name": "taste-style-operations",
+      "path": "skills/taste-skill/subskills/operations",
+      "tier": "core"
+    },
+    {
+      "name": "taste-style-photographic",
+      "path": "skills/taste-skill/subskills/photographic",
+      "tier": "core"
+    },
+    {
+      "name": "taste-style-print",
+      "path": "skills/taste-skill/subskills/print",
+      "tier": "core"
+    },
+    {
+      "name": "taste-style-signal",
+      "path": "skills/taste-skill/subskills/signal",
+      "tier": "core"
+    },
+    {
+      "name": "taste-style-space",
+      "path": "skills/taste-skill/subskills/space",
+      "tier": "core"
+    },
+    {
+      "name": "taste-style-type",
+      "path": "skills/taste-skill/subskills/type",
+      "tier": "core"
+    },
+    {
+      "name": "taste-style-workspace",
+      "path": "skills/taste-skill/subskills/workspace",
       "tier": "core"
     },
     {
