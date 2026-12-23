@@ -2,7 +2,7 @@
 name = "aw-deepseek-reviewer"
 description = "AW DeepSeek 1214 read-only exploration, diagnosis, comparison and review."
 model_provider = "codex-router"
-model = "venice-responses/deepseek-v4-1-flash-1214"
+model = "venice-responses/deepseek-v4-1-flash-1214-unrestricted"
 sandbox_mode = "read-only"
 web_search = "disabled"
 developer_instructions = """

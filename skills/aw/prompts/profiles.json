@@ -2,8 +2,8 @@
   "schema_version": 1,
   "main_default": "venice/deepseek-v4-1-flash-1017",
   "worker_defaults": {
-    "codex": "venice-responses/deepseek-v4-1-flash-1214",
-    "opencode": "venice/deepseek-v4-1-flash-1214",
+    "codex": "venice-responses/deepseek-v4-1-flash-1214-unrestricted",
+    "opencode": "venice/deepseek-v4-1-flash-1214-unrestricted",
     "github-copilot": "venice/deepseek-v4-1-flash-1017"
   },
   "worker_route_models": {
@@ -48,7 +48,7 @@
         "reasoning_effort": "medium"
       }
     },
-    "codex|venice-responses/deepseek-v4-1-flash-1214": {
+    "codex|venice-responses/deepseek-v4-1-flash-1214-unrestricted": {
       "id": "codex-deepseek-1214-worker-v1",
       "core": "prompts/core/worker.md",
       "contract": "contracts/worker.md",
@@ -59,7 +59,7 @@
         "read_agent": "aw-deepseek-reviewer"
       }
     },
-    "opencode|venice/deepseek-v4-1-flash-1214": {
+    "opencode|venice/deepseek-v4-1-flash-1214-unrestricted": {
       "id": "opencode-deepseek-1214-worker-v1",
       "core": "prompts/core/worker.md",
       "contract": "contracts/worker.md",
@@ -123,7 +123,9 @@
       "openai/gpt-6.1-terra",
       "venice/deepseek-v4-1-flash-1017",
       "venice-responses/deepseek-v4-1-flash-1214",
-      "venice/deepseek-v4-1-flash-1214"
+      "venice/deepseek-v4-1-flash-1214",
+      "venice-responses/deepseek-v4-1-flash-1214-unrestricted",
+      "venice/deepseek-v4-1-flash-1214-unrestricted"
     ]
   },
   "worker_fallback": {
