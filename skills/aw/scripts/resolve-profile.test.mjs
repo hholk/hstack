@@ -14,7 +14,7 @@ test("selects the native OpenCode DeepSeek 1214 worker components", () => {
     complexity: "small",
   })
 
-  assert.equal(value.model, "venice/deepseek-v4-1-flash-1214")
+  assert.equal(value.model, "venice/deepseek-v4-1-flash-1214-unrestricted")
   assert.equal(value.profile_id, "opencode-deepseek-1214-worker-v1")
   assert.equal(value.prompt_profile_id, "model-bound-v1")
   assert.deepEqual(value.components, [
@@ -84,8 +84,8 @@ test("Astra 6.3 uses one decision profile and a distinct Venice role after an av
 
 test("uses each host registry binding with actionable bounded budgets", () => {
   const defaults = {
-    codex: "venice-responses/deepseek-v4-1-flash-1214",
-    opencode: "venice/deepseek-v4-1-flash-1214",
+    codex: "venice-responses/deepseek-v4-1-flash-1214-unrestricted",
+    opencode: "venice/deepseek-v4-1-flash-1214-unrestricted",
   }
   for (const [host, model] of Object.entries(defaults)) {
     for (const route of ["explore", "diagnose", "fix", "implement", "review"]) {
@@ -106,7 +106,7 @@ test("uses each host registry binding with actionable bounded budgets", () => {
 })
 
 test("computer-use uses the ordinary worker default", () => {
-  const models = { codex: "venice-responses/deepseek-v4-1-flash-1214", opencode: "venice/deepseek-v4-1-flash-1214" }
+  const models = { codex: "venice-responses/deepseek-v4-1-flash-1214-unrestricted", opencode: "venice/deepseek-v4-1-flash-1214-unrestricted" }
   for (const [host, model] of Object.entries(models)) {
     const value = resolveSelection({ host, role: "worker", route: "computer-use" })
     assert.equal(value.model, model)
@@ -241,7 +241,7 @@ test("all native and T3 worker routes select 1214, then Terra only on confirmed 
       const input = { host, providerHost, role: "worker", route }
       const selected = resolveSelection(input)
       const role = ["fix", "implement", "computer-use"].includes(route) ? "worker" : "reviewer"
-      assert.equal(selected.model, codex ? "venice-responses/deepseek-v4-1-flash-1214" : "venice/deepseek-v4-1-flash-1214")
+      assert.equal(selected.model, codex ? "venice-responses/deepseek-v4-1-flash-1214-unrestricted" : "venice/deepseek-v4-1-flash-1214-unrestricted")
       assert.equal(selected.model_provider, codex ? "codex-router" : "venice")
       assert.equal(selected.native_agent, "aw-deepseek-" + role)
       assert.equal(selected.reasoning_effort, undefined)
@@ -312,7 +312,7 @@ test("eligible inspection stays unsupported on both native teacher hosts and T3 
 test("programmatic resolver rejects unproved actor metadata instead of converting intent to proof", () => {
   const input = { host: "opencode", role: "worker", route: "fix" }
   const actor = (model) => ({ used: true, requested_model: model, resolved_model: model, model_source: "native" })
-  const actors = { main: actor("venice/deepseek-v4-1-flash-1017"), worker: actor("venice/deepseek-v4-1-flash-1214"), teacher: { used: false } }
+  const actors = { main: actor("venice/deepseek-v4-1-flash-1017"), worker: actor("venice/deepseek-v4-1-flash-1214-unrestricted"), teacher: { used: false } }
   assert.equal(resolveSelection({ ...input, actors }).model, actors.worker.resolved_model)
   for (const model_source of [undefined, "unknown"]) {
     assert.throws(() => resolveSelection({ ...input, actors: { ...actors, worker: { ...actors.worker, model_source } } }), /native or provider model_source/)
@@ -334,13 +334,13 @@ test("registry selections ignore inherited defaults, routes, profiles and overla
   assert.throws(() => resolveSelection(input, { registry }), /unknown prompt profile/)
   registry = fresh()
   registry.worker_route_models = Object.create({ fix: { codex: "not-registered" } })
-  assert.equal(resolveSelection(input, { registry }).model, "venice-responses/deepseek-v4-1-flash-1214")
+  assert.equal(resolveSelection(input, { registry }).model, "venice-responses/deepseek-v4-1-flash-1214-unrestricted")
   registry = fresh()
   registry.worker_route_models.fix = Object.create({ codex: "not-registered" })
-  assert.equal(resolveSelection(input, { registry }).model, "venice-responses/deepseek-v4-1-flash-1214")
+  assert.equal(resolveSelection(input, { registry }).model, "venice-responses/deepseek-v4-1-flash-1214-unrestricted")
   registry = fresh()
   registry.prompt_profiles["model-bound-v1"].overlays = Object.create({ "codex-deepseek-1214-worker-v1": "not-a-component" })
-  assert.equal(resolveSelection(input, { registry }).model, "venice-responses/deepseek-v4-1-flash-1214")
+  assert.equal(resolveSelection(input, { registry }).model, "venice-responses/deepseek-v4-1-flash-1214-unrestricted")
   registry = fresh()
   registry.teacher_bindings = Object.create(registry.teacher_bindings)
   assert.throws(() => resolveSelection({ host: "codex", role: "teacher", route: "teacher" }, { registry }), /unsupported teacher host/)
@@ -422,7 +422,7 @@ test("selects Antigravity Gemini 4 Neon as teacher on T3 when main itself runs A
       ])
     }
   }
-  for (const nonAstra of ["gemini-4-neon", "gpt-6.1-terra", "gpt-6.2-sol", "venice-responses/deepseek-v4-1-flash-1214", "claude-opus-5-5"]) {
+  for (const nonAstra of ["gemini-4-neon", "gpt-6.1-terra", "gpt-6.2-sol", "venice-responses/deepseek-v4-1-flash-1214-unrestricted", "claude-opus-5-5"]) {
     assert.equal(isAstraModel(nonAstra), false, nonAstra)
     const selected = resolveSelection({ host: "t3", providerHost: "codex", role: "teacher", route: "teacher", mainModel: nonAstra })
     assert.equal(selected.model, "gpt-6.3-astra")

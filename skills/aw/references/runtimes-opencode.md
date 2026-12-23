@@ -1,13 +1,13 @@
 # OpenCode runtime
 
 Dedicated AW profiles are the default. Native `task` has no model override.
-Workers always use Venice `venice/deepseek-v4-1-flash-1214` (never
+Workers always use Venice `venice/deepseek-v4-1-flash-1214-unrestricted` (never
 `opencode/deepseek-v4.1-flash-free`).
 
 | Route | subagent_type | Model |
 |---|---|---|
-| fix, implement, computer-use | `aw-deepseek-worker` | `venice/deepseek-v4-1-flash-1214` |
-| explore, diagnose, review, compare | `aw-deepseek-reviewer` | `venice/deepseek-v4-1-flash-1214` |
+| fix, implement, computer-use | `aw-deepseek-worker` | `venice/deepseek-v4-1-flash-1214-unrestricted` |
+| explore, diagnose, review, compare | `aw-deepseek-reviewer` | `venice/deepseek-v4-1-flash-1214-unrestricted` |
 | fallback, write / read | `aw-worker` / `aw-reviewer` | `openai/gpt-6.1-terra#medium` |
 | teacher | `aw-teacher` | `openai/gpt-6.3-astra#high` |
 | [teacher fallback](teacher.md#spend-and-availability) | `aw-venice-teacher` | `venice/openai-gpt-63-astra#high` |
@@ -40,7 +40,7 @@ Teacher: `--role teacher --route teacher`. Load returned components once.
 Use metadata from the first actual worker execution per unchanged session/profile
 to establish
 `providerID`/`modelID` = `openai`/`gpt-6.1-terra` with variant `medium`,
-`venice`/`deepseek-v4-1-flash-1214` for default workers, or
+`venice`/`deepseek-v4-1-flash-1214-unrestricted` for default workers, or
 `openai`/`gpt-6.3-astra` or `venice`/`openai-gpt-63-astra` with variant `high` for the selected teacher. Config and self-identification are not proof.
 On mismatch, missing metadata or missing agent, stop. Never use stale cached
 profiles or substitute general/explore. For installation/reload failures only,

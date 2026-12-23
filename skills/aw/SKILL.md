@@ -7,7 +7,7 @@ description: Use AW v9 to orchestrate multi-agent work. The teacher prepares lar
 
 State AW v9 and the route once. Preserve the user's main model, host rules and
 explicit model choices. Main owns routing, integration and acceptance.
-The default workhorse is Venice DeepSeek V4.1 Flash 1214 (never free mirrors
+The default workhorse is Venice DeepSeek V4.1 Flash 1214 Unrestricted (never free mirrors
 like `opencode/deepseek-v4.1-flash-free`). The teacher is Codex Astra 6.3
 (Venice Astra 6.3 fallback), or Antigravity Gemini 4 Neon when main itself runs
 Astra.

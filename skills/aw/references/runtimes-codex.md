@@ -1,6 +1,6 @@
 # Codex runtime
 
-Workers use Venice `venice-responses/deepseek-v4-1-flash-1214` through
+Workers use Venice `venice-responses/deepseek-v4-1-flash-1214-unrestricted` through
 `codex-router` (never free mirrors like `opencode/deepseek-v4.1-flash-free`).
 Resolve the complete model, provider, role, prompt profile and budget from
 `prompts/profiles.json`. Use `aw-deepseek-worker` for changes and computer use,

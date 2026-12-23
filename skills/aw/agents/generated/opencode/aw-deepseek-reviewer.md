@@ -1,6 +1,6 @@
 ---
-description: AW independent read-only reviewer (venice/deepseek-v4-1-flash-1214)
-model: venice/deepseek-v4-1-flash-1214
+description: AW independent read-only reviewer (venice/deepseek-v4-1-flash-1214-unrestricted)
+model: venice/deepseek-v4-1-flash-1214-unrestricted
 mode: all
 steps: 125
 permission:
