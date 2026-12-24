@@ -63,10 +63,11 @@ test("DeepSeek 1214 roles retain worker and reviewer permissions", () => {
     assert.ok(codex.includes('name = "' + name + '"'))
     assert.ok(codex.includes('model_provider = "codex-router"'))
     assert.ok(codex.includes('model = "venice-responses/deepseek-v4-1-flash-1214-unrestricted"'))
+    assert.ok(codex.includes('model_reasoning_effort = "medium"'))
     assert.ok(codex.includes("[agents]\nenabled = false"))
     assert.equal(codex.includes('sandbox_mode = "read-only"'), role === "reviewer")
     const oc = read("agents/generated/opencode/" + name + ".md")
-    assert.ok(oc.includes("model: venice/deepseek-v4-1-flash-1214-unrestricted"))
+    assert.ok(oc.includes("model: venice/deepseek-v4-1-flash-1214-unrestricted#medium"))
     assert.ok(oc.includes("task: deny"))
     for (const action of ["edit", "write"]) assert.ok(oc.includes(action + (role === "reviewer" ? ": deny" : ": allow")))
   }

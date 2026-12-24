@@ -185,8 +185,8 @@ Call `assessDispatch` before dispatch with the v2 `brief`, `contract_review`,
 `parent_role: "main"`, proposed `workers`, full `active_workers`, all previously
 `dispatched_ids`, and `integration: {owner: "main", verify_command}`. Proposed
 plus active workers count toward the lower of `host_cap` and `requested_concurrency`.
-Each defaults to six. Supply the actual host cap when known. Raise the requested
-count only on explicit instruction. Every worker requires a distinct `objective`,
+`requested_concurrency` defaults to `host_cap` so ready independent workers run
+maximally in parallel up to the live host cap. Supply the actual host cap when known. Every worker requires a distinct `objective`,
 a `verify_command` and its `expected` result. Each worker has `id`, the task and
 objective revision, `independent: true`, `can_delegate: false`, and `write_paths`.
 Use canonical repository-relative paths. An empty list means read-only work.

@@ -74,7 +74,7 @@ Map each independent outcome to a numbered success criterion. Send only the
 relevant inputs, exact writable paths (empty for review), settled interfaces,
 dependencies, exclusions, stop condition and one reproducible check with its
 expected result. Require paths, exit status, observed result and remaining gaps.
-Schedule ready work in waves, up to six by default within the live host cap.
+Schedule ready work maximally in parallel within the live host cap.
 Keep shared integration files with main. Start dependent work when its inputs
 are verified. Collect each result before reassigning its scope.
 

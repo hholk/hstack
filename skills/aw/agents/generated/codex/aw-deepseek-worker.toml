@@ -3,6 +3,7 @@ name = "aw-deepseek-worker"
 description = "AW bounded DeepSeek 1214 worker for implementation and fixes."
 model_provider = "codex-router"
 model = "venice-responses/deepseek-v4-1-flash-1214-unrestricted"
+model_reasoning_effort = "medium"
 web_search = "disabled"
 developer_instructions = """
 Follow the prepared steps. Stop dependent writes on a material contradiction.

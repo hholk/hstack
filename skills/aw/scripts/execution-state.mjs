@@ -274,7 +274,7 @@ const assessWritePreparation = (brief, worker) => {
 }
 
 export const assessDispatch = ({ brief, contract_review, builder_ids = [], purpose, workers = [], active_workers = [], dispatched_ids = [], parent_role = "main", integration,
-  host_cap = 6, requested_concurrency = 6 } = {}) => {
+  host_cap = Number.MAX_SAFE_INTEGER, requested_concurrency = host_cap } = {}) => {
   if (parent_role !== "main") return decision(false, "MAIN_DISPATCH_ONLY")
   const valid = validateTaskBrief(brief)
   if (!valid.allowed) return valid

@@ -51,8 +51,8 @@ active `parentThreadId` and child binding. Use
 If absent from `tools/list`, report `BLOCKED_ENVIRONMENT` with the namespace
 and error. Do not substitute a connector (`t3vps`), CLI, or native subagent.
 
-Use the resolved model with `providerInstanceId: "codex"`. Omit DeepSeek
-options. Set `options.reasoningEffort` to `"medium"` for Terra or `"high"` for
+Use the resolved model with `providerInstanceId: "codex"`. Set
+`options.reasoningEffort` to `"medium"` for DeepSeek and Terra, or `"high"` for
 Astra. On Astra main, resolve the teacher with `--main-model <model>` and use
 `providerInstanceId: "antigravity"`, `model: "gemini-4-neon"`, and
 `options: { thought_level: "high" }`. Follow host retry/resume rules and

@@ -230,15 +230,17 @@ test("accept returns the observed attestation payload without persisting it", (t
   assert.deepEqual(readdirSync(f.context.stateDir), ["missions"])
 })
 
-test("six distinct probes survive a restart and count against the next dispatch", (t) => {
+test("distinct probes survive a restart and count against the host cap on next dispatch", (t) => {
   const f = setup(t)
   const probe = (id) => ({ ...worker(f.brief, id), objective: "Check " + id, write_paths: [] })
-  const dispatch = (ids) => f.apply({ type: "dispatch", purpose: "contract_review", workers: Array.from(ids, probe),
-    integration: { owner: "main", verify_command: "node --test" } })
-  dispatch("abcdef")
+  const dispatch = (ids, extra = {}) => f.apply({ type: "dispatch", purpose: "contract_review", workers: Array.from(ids, probe),
+    integration: { owner: "main", verify_command: "node --test" }, ...extra })
+  dispatch("abcdef", { host_cap: 6 })
   assert.equal(readMission(f.context).state.active_workers.length, 6)
-  assert.throws(() => dispatch("g"), /WORKER_LIMIT_EXCEEDED/)
+  assert.throws(() => dispatch("g", { host_cap: 6 }), /WORKER_LIMIT_EXCEEDED/)
   f.apply({ type: "collect", worker_id: "a", outcome: "completed", evidence_ref: "probe:a" })
-  dispatch("g")
+  dispatch("g", { host_cap: 6 })
   assert.equal(readMission(f.context).state.active_workers.length, 6)
+  dispatch("h")
+  assert.equal(readMission(f.context).state.active_workers.length, 7)
 })
