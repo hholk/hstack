@@ -65,8 +65,8 @@ or requested review. Checkpoint long or resumed work via
    T3 uses `--host t3 --provider-host codex`. Use the full returned binding.
    Load only returned components and relevant references. Exclude parent history.
    Use Codebase Memory for structure and impact and Context7 for current API facts.
-2. Main alone dispatches the resolved worker or reviewer. Default to up to six ready independent workers concurrently.
-   Honor explicit concurrency requests up to the host cap. Settle interfaces and use
+2. Main alone dispatches the resolved worker or reviewer. Maximize parallel dispatch of ready independent workers up to the live host cap.
+   Settle interfaces and use
    unique ownership and host-managed worktrees for parallel writes. Reconcile
    ambiguous starts and close finished or replaced agents.
 3. Resume with new evidence and cumulative budgets. After two failed hypotheses,

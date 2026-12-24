@@ -244,7 +244,7 @@ test("all native and T3 worker routes select 1214, then Terra only on confirmed 
       assert.equal(selected.model, codex ? "venice-responses/deepseek-v4-1-flash-1214-unrestricted" : "venice/deepseek-v4-1-flash-1214-unrestricted")
       assert.equal(selected.model_provider, codex ? "codex-router" : "venice")
       assert.equal(selected.native_agent, "aw-deepseek-" + role)
-      assert.equal(selected.reasoning_effort, undefined)
+      assert.equal(selected.reasoning_effort, "medium")
       assert.equal(selected.fallback.model, codex ? "gpt-6.1-terra" : "openai/gpt-6.1-terra")
       assert.ok(selected.fallback.reasons.includes("primary-spend-limit"))
       assert.ok(selected.fallback.reasons.includes("primary-http-429"))

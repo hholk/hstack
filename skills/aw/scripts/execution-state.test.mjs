@@ -138,7 +138,9 @@ test("parallel dispatch requires independent unique owners and prepared isolated
   assert.equal(dispatch({ workers }).allowed, true)
   assert.equal(dispatch({ workers, host_cap: 5 }).reason, "WORKER_LIMIT_EXCEEDED")
   const active_workers = [worker("g", "src/g")]
-  assert.equal(dispatch({ workers, active_workers }).reason, "WORKER_LIMIT_EXCEEDED")
+  assert.equal(dispatch({ workers, active_workers }).allowed, true)
+  assert.equal(dispatch({ workers, active_workers, host_cap: 6 }).reason, "WORKER_LIMIT_EXCEEDED")
+  assert.equal(dispatch({ workers, active_workers, host_cap: 8 }).allowed, true)
   assert.equal(dispatch({ workers, active_workers, host_cap: 8, requested_concurrency: 7 }).allowed, true)
   assert.equal(dispatch({ requested_concurrency: 1 }).allowed, false)
   assert.equal(dispatch({ host_cap: 0 }).allowed, false)

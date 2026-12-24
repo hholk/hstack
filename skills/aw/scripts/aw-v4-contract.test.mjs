@@ -195,7 +195,7 @@ test("routing reserves direct for tiny tasks and delegates non-trivial work by d
   assert.match(skill, /references\/routing\.md/)
   assert.match(skill, /Delegate by default for multi-file discovery,\s+diagnosis, non-trivial implementation, independent verification or review, and\s+two or more useful parallel slices/)
   assert.match(skill, /Main alone dispatches the resolved worker or reviewer/)
-  assert.match(skill, /up to six ready independent workers concurrently\.\s+Honor explicit concurrency requests up to the host cap/)
+  assert.match(skill, /Maximize parallel dispatch of ready independent workers up to the live host cap/)
   const rows = routing.split("\n")
     .filter((line) => line.startsWith("| `"))
     .map((line) => line.split("|").slice(1, 4).map((cell) => cell.trim()))

@@ -56,7 +56,8 @@
       "binding": {
         "model_provider": "codex-router",
         "write_agent": "aw-deepseek-worker",
-        "read_agent": "aw-deepseek-reviewer"
+        "read_agent": "aw-deepseek-reviewer",
+        "reasoning_effort": "medium"
       }
     },
     "opencode|venice/deepseek-v4-1-flash-1214-unrestricted": {
@@ -67,7 +68,8 @@
       "binding": {
         "model_provider": "venice",
         "write_agent": "aw-deepseek-worker",
-        "read_agent": "aw-deepseek-reviewer"
+        "read_agent": "aw-deepseek-reviewer",
+        "reasoning_effort": "medium"
       }
     }
   },
