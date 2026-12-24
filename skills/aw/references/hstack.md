@@ -50,11 +50,11 @@ live evidence. Use `mission-state-cli.mjs export-tsv` for a requested decision t
 
 ## Curated Animatic
 
-After verification, use `../../animatic/SKILL.md` (relative to this file), the
-toolchain config, `MEDIA.md` and `scripts/build-media.mjs` for every completed
-task with the verified work as evidence. Hand the video path to the user; report
-missing tools as an animatic blocker and post only when authorized. For short
-direct non-UI work, include the concise ketchup-style outcome and proof.
+Animatic is **opt-in**: run `../../animatic/SKILL.md` (relative to this file),
+the toolchain config, `MEDIA.md`, and `scripts/build-media.mjs` only on an
+explicit user request or for a requested PR/UI demo. Never treat Animatic as
+mandatory on every completed task, and never report missing Animatic tools as a
+task blocker. Post only when authorized.
 
 ## Escalate repeated problems
 

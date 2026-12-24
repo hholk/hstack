@@ -1,8 +1,11 @@
 # Astra decision loop
 
-Use the teacher before committing to a material technical choice, including
-when the workhorse already prefers a solution. Preserve constraints and explicit
-user decisions. Execute settled requirements directly.
+Use the teacher as a **trigger-based escalation** — invoke it for genuine
+architectural ambiguity, high-risk or irreversible security/data boundaries,
+2-strikes failed hypotheses, or an explicit adversarial review request. Skip
+the teacher when a capable main model already has a clear, bounded solution.
+Preserve constraints and explicit user decisions. Execute settled requirements
+directly.
 
 ## Judge the trade-off
 

@@ -1,15 +1,25 @@
-# AW v9 · Teacher-prepared implementation
+# AW v9 · Tiered multi-agent orchestration
 
-AW is a native subagent supervision skill for Codex and OpenCode, including
-T3 provider delegation backed by either host. Invoke it with `$aw` or `/aw`.
+AW is an optional, tiered native subagent orchestration skill for Codex and
+OpenCode (including T3 provider delegation backed by either host). Invoke it
+with `$aw` or `/aw`.
+
+- **Default (`lite` / on-demand):** Handle bounded single-slice repo edits and
+  self-contained checks directly. Delegate only when genuinely useful — ≥2
+  independent parallel write slices, context/cost-offload to the workhorse,
+  large multi-file discovery, or independent review for high risk.
+- **Strict (`$aw strict` / large multi-slice / audited runs):** Full
+  `resolve-profile.mjs` binding, frozen v2 briefs, execution gates, mission
+  checkpoints, and usage telemetry.
+
 If the initial request leaves materially different goals open, main asks one
-focused question and continues independent discovery. Every repo task uses a
-workhorse to trace impact across the repository. Systemic changes require
-evidence for each affected path and a final check for missed consumers.
+focused question and continues independent discovery.
 
-Astra 6.3 challenges assumptions and compares security, peak performance,
-robustness, pragmatism and resource efficiency before consequential choices.
-The workhorse measures, implements and verifies. Main owns integration and
+Astra 6.3 (or Antigravity Gemini 4 Neon when main itself runs Astra) is used as
+a **trigger-based escalation** for genuine architectural ambiguity, high-risk
+or irreversible security/data boundaries, 2-strikes failed hypotheses, or
+explicit adversarial review — not for routine bounded decisions. The workhorse
+measures, implements, and verifies delegated slices. Main owns integration and
 acceptance. See the [decision loop](references/teacher.md).
 
 For large changes, the teacher prepares about 85% of foreseeable choices and
@@ -102,9 +112,9 @@ The first matching route wins:
 | Situation | Route |
 | --- | --- |
 | The goal, authorization or a material user choice needs clarification | `human` |
-| A material technical choice is ready for decision | `teacher` |
+| Trigger-based escalation: genuine high-risk ambiguity, 2-strikes failure, or explicit review | `teacher` |
 | Live GUI or device interaction is required | `computer-use` |
-| Self-contained answer or one-step check outside a repository | `direct` |
+| Self-contained answer, one-step check, or bounded single-slice repo edit | `direct` |
 | A completed change needs independent evidence | `review` |
 | Root cause is proven | `fix` |
 | Desired state and verification are known | `implement` |
@@ -123,9 +133,9 @@ The authoritative table and load paths are in
 | Worker fallback | Confirmed availability failures on unpinned routes | Terra medium |
 | Teacher | Material technical decisions, no tools | Codex Astra 6.3 (Venice Astra 6.3 fallback); Antigravity Gemini 4 Neon (`thought_level: "high"`) on T3 when main itself runs Astra |
 
-Install through Hstack for Poteto and curated Animatic. AW applies Poteto style
-to its final summary and uses Animatic for every verified completion. Short
-direct non-UI work also gets a concise ketchup-style outcome and proof.
+Install through Hstack for Poteto and optional Animatic. AW applies Poteto
+style to its final summary; curated Animatic is opt-in (explicit user request or
+requested PR/UI demo), never mandatory on every task.
 For UI work, use the [UI/UX acceptance reference](references/ui-ux.md).
 Cheap-model token share is descriptive.
 

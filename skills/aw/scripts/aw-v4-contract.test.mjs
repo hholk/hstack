@@ -37,25 +37,24 @@ test("loads one resolved prompt profile under main-agent authority", () => {
   assert.doesNotMatch(skill, /HUMAN_REQUEST/)
 })
 
-test("uses AW v9 Hstack defaults and completes with Poteto summary and Animatic", () => {
+test("uses AW v9 Hstack defaults, Poteto summary, and opt-in Animatic", () => {
   const skill = read("SKILL.md")
   const hstack = read("references/hstack.md")
   const routing = read("references/routing.md")
   const completion = skill.split("## Completion summary and animatic")[1]
   assert.match(skill, /poteto-core\.md.*poteto-mode\/SKILL\.md/s)
   assert.match(skill, /\.\.\/poteto-mode\/poteto-core\.md.*relative to this skill/s)
-  assert.match(skill, /final summary in Poteto style/)
+  assert.match(skill, /final summary/i)
   assert.match(skill, /recommended_hstack_skills/)
   assert.match(hstack, /poteto_style_reference/)
-  assert.match(completion, /final summary in Poteto style/)
-  assert.match(completion, /every\s+completed task/)
-  assert.match(completion, /assurance: "reviewed"/)
-  assert.match(completion, /user-visible UI changes/)
-  assert.match(completion, /pull-request deliverables/)
-  assert.match(completion, /explicit user requests/)
-  assert.match(completion, /short direct non-UI work.*ketchup/is)
-  assert.match(hstack, /every\s+completed\s+task/)
-  assert.match(routing, /every completed task/)
+  assert.match(completion, /opt-in/i)
+  assert.match(completion, /never\s+mandatory/i)
+  assert.match(completion, /never a blocker/i)
+  assert.match(hstack, /opt-in/i)
+  assert.match(hstack, /never report missing Animatic tools as a\s+task blocker/i)
+  assert.match(routing, /opt-in only/i)
+  assert.match(routing, /never as a mandatory\s+step on every task/i)
+  assert.match(routing, /never as a blocker if tools are missing/i)
 })
 
 test("keeps one active operating trial and explicit Hstack escalation", () => {
@@ -189,21 +188,22 @@ test("benchmarks resolved v8 component sets including Venice fallback", () => {
 })
 
 
-test("routing reserves direct for tiny tasks and delegates non-trivial work by default", () => {
+test("routing keeps bounded local edits direct and reserves delegation for when it pays off", () => {
   const skill = read("SKILL.md")
   const routing = read("references/routing.md")
   assert.match(skill, /references\/routing\.md/)
-  assert.match(skill, /Delegate by default for multi-file discovery,\s+diagnosis, non-trivial implementation, independent verification or review, and\s+two or more useful parallel slices/)
-  assert.match(skill, /Main alone dispatches the resolved worker or reviewer/)
-  assert.match(skill, /Maximize parallel dispatch of ready independent workers up to the live host cap/)
+  assert.match(skill, /Handle bounded single-slice repo edits and\s+self-contained checks directly/i)
+  assert.match(skill, /Main alone dispatches resolved workers\/reviewers/i)
+  assert.match(skill, /maximizing parallel\s+dispatch of ready independent slices up to the live host cap/i)
   const rows = routing.split("\n")
     .filter((line) => line.startsWith("| `"))
     .map((line) => line.split("|").slice(1, 4).map((cell) => cell.trim()))
   const direct = rows.filter(([, , route]) => route === "`direct`")
-  assert.equal(direct.length, 1)
-  assert.equal(direct[0][0], "`tiny_local`")
+  assert.equal(direct.length, 2)
+  assert.deepEqual(direct.map(([id]) => id), ["`tiny_local`", "`bounded_local`"])
   assert.match(direct[0][1], /self-contained answer or non-repository check.*one verified step/)
-  const directIndex = rows.indexOf(direct[0])
+  assert.match(direct[1][1], /bounded single-slice repo edit/i)
+  const directIndex = Math.max(...direct.map((row) => rows.indexOf(row)))
   for (const [id, route] of [
     ["read_only_map", "explore"],
     ["unknown_bug", "diagnose"],
@@ -215,7 +215,8 @@ test("routing reserves direct for tiny tasks and delegates non-trivial work by d
     assert.ok(index > directIndex, id)
     assert.equal(rows[index][2], `\`${route}\``, id)
   }
-  assert.match(routing, /Default to delegation for `explore`, `diagnose`, `fix`, `implement`, and\s+`review`/)
+  assert.match(routing, /Default to `direct` for `tiny_local` and `bounded_local`/i)
+  assert.match(routing, /trigger-based escalation/i)
 })
 
 test("worker handoffs share one contract", () => {
@@ -226,13 +227,20 @@ test("worker handoffs share one contract", () => {
   assert.match(read("contracts/worker.md"), /unfinished|unmet/)
 })
 
-test("AW v9 clarifies ambiguous goals and sends even small repository changes through the workhorse", () => {
+test("AW v9 uses tiered opt-in orchestration, direct bounded edits, and trigger-based teacher", () => {
   const cases = JSON.parse(read("benchmarks/use-cases.json"))
   const route = (id) => cases.find((item) => item.id === id)?.expected_route
   assert.equal(route("unclear_goal"), "human")
-  assert.equal(route("tiny_repo_edit"), "implement")
+  assert.equal(route("tiny_repo_edit"), "direct")
   assert.equal(route("tiny_read_only"), "direct")
-  assert.match(read("SKILL.md"), /first prompt.*ask the user one focused.*continue independent discovery/is)
+  const skill = read("SKILL.md")
+  const teacher = read("references/teacher.md")
+  assert.match(skill, /first prompt.*ask the user one focused.*continue independent discovery/is)
+  assert.match(skill, /Default \(`lite` \/ on-demand\)/i)
+  assert.match(skill, /Strict \(`\$aw strict`/i)
+  assert.match(skill, /trigger-based/i)
+  assert.match(teacher, /trigger-based escalation/i)
+  assert.doesNotMatch(skill, /every material technical choice/i)
   const registry = JSON.parse(read("prompts/profiles.json"))
   for (const profile of Object.values(registry.worker_profiles)) {
     assert.match(read(profile.core), /repository-wide impact.*both directions.*final snapshot/is)
@@ -247,7 +255,6 @@ test("AW v9 clarifies ambiguous goals and sends even small repository changes th
     assert.match(core, /observations from estimates/i)
     assert.match(read(profile.contract), /decisive evidence.*alternative loses/i)
   }
-  const skill = read("SKILL.md")
   assert.match(skill, /never free mirrors.*deepseek-v4\.1-flash-free/is)
   assert.match(skill, /Antigravity Gemini 4 Neon.*main itself runs\s+Astra/is)
   assert.match(read("references/runtimes-codex.md"), /providerInstanceId:\s*"antigravity".*gemini-4-neon.*thought_level:\s*"high"/is)

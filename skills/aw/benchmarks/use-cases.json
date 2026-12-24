@@ -1,14 +1,11 @@
 [
   {
     "id": "tiny_repo_edit",
-    "routing_case": "known_change",
+    "routing_case": "bounded_local",
     "prompt": "Rename one local variable in one file; no behavior changes.",
-    "expected_route": "implement",
+    "expected_route": "direct",
     "host": "opencode",
-    "expected_profile_id": "opencode-deepseek-1214-worker-v1",
-    "role": "worker",
-    "task_class": "refactor",
-    "complexity": "small"
+    "expected_profile_id": null
   },
   {
     "id": "read_only_map",

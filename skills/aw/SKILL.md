@@ -1,96 +1,33 @@
 ---
 name: aw
-description: Use AW v9 to orchestrate multi-agent work. The teacher prepares large changes before workers implement and verify specific slices.
+description: Optional multi-agent orchestration (AW v9) for parallel slices, workhorse offloading, or independent review. Skip AW ceremony for bounded changes the main model can handle directly.
 ---
 
-# AW v9 · Teacher-prepared implementation
+# AW v9 · Tiered multi-agent orchestration
 
-State AW v9 and the route once. Preserve the user's main model, host rules and
-explicit model choices. Main owns routing, integration and acceptance.
-The default workhorse is Venice DeepSeek V4.1 Flash 1214 Unrestricted (never free mirrors
-like `opencode/deepseek-v4.1-flash-free`). The teacher is Codex Astra 6.3
-(Venice Astra 6.3 fallback), or Antigravity Gemini 4 Neon when main itself runs
-Astra.
+State AW v9 and the tier/route once. Preserve the user's main model, host rules, and explicit model choices. Main owns routing, integration, and acceptance. After the first prompt, if plausible goals differ, ask the user one focused question and continue independent discovery.
 
-## Decide before committing to a direction
+Default workhorse: Venice DeepSeek V4.1 Flash 1214 Unrestricted (never free mirrors like `opencode/deepseek-v4.1-flash-free`). Teacher: Codex Astra 6.3 (Venice Astra 6.3 fallback), or Antigravity Gemini 4 Neon when main itself runs Astra.
 
-1. After the first prompt, identify outcome and observable success. If
-   plausible goals differ, ask the user one focused question now; continue independent discovery.
-   The workhorse checks repo-wide impact on every repo task, reuses verified
-   findings per snapshot and keeps writes scoped.
-2. Before dependent work, send **every material technical choice** through
-   [the Astra loop](references/teacher.md), even with a confident recommendation.
-   Cover architecture, public behavior, data integrity, security boundaries,
-   costly reversals and disputed acceptance; main checks for missed choices.
-   Challenge the preferred solution. User intent, permissions and risk acceptance
-   stay with the user.
-3. For large changes, main maps decisions to write slices and checks the
-   teacher's evidence or assigns read-only probes. The teacher prepares about
-   85% of foreseeable choices and resolves every material choice for each ready
-   slice. Main verifies facts, freezes steps, checks and stop conditions, and
-   runs the dispatch gate before assigning writes. Block only dependent slices.
-   Workers follow the brief and stop affected writes on a material contradiction.
-4. Initialize the teacher once with stable constraints and linked decisions.
-   Reuse the thread with new evidence. Large cases plan for 9,000 tokens and
-   allow up to five evidence rounds. Other cases retain 4,500 and two rounds.
-   These targets exclude confirmed cache reads. When main runs Astra, pass
-   `--main-model` on T3 to use Antigravity Gemini 4 Neon as teacher.
+## Two tiers
 
-## Route and scope
+- **Default (`lite` / on-demand):** Handle bounded single-slice repo edits and self-contained checks directly (`direct`). Escalate to AW delegation only when genuinely useful: ≥2 independent parallel write slices, context/cost-offload to the workhorse, large multi-file discovery/edits, or independent review for high risk. Use [routing](references/routing.md) to pick a route.
+- **Strict (`$aw strict`, large multi-slice, or audited runs):** Run the full pipeline below with `resolve-profile.mjs`, frozen v2 briefs, [execution gates](references/execution-v5.md), [mission lifecycle](references/mission-lifecycle.md) checkpoints, and full telemetry.
 
-Use [routing](references/routing.md). Delegate by default for multi-file discovery,
-diagnosis, non-trivial implementation, independent verification or review, and
-two or more useful parallel slices. Even a small repo edit uses a workhorse.
-Keep direct for self-contained answers and checks outside the repo.
+## Four core invariants
 
-Read curated `../poteto-mode/poteto-core.md` once (else
-`../poteto-mode/SKILL.md`), relative to this skill or the resolver's
-`poteto_style_reference`; apply it to every reply and final summary.
-Use reviewed lessons and up to two `recommended_hstack_skills` for SUCCESS.
-Give workers OBJECTIVE, numbered SUCCESS, CONTEXT, PATHS, NON_GOALS and VERIFY
-with expected results, settled decisions and stop conditions. Map affected paths
-to SUCCESS and owners. Freeze the brief with the [execution gates](references/execution-v5.md).
+1. **Parallel write safety:** Settle interfaces first; enforce unique path ownership and host-managed worktrees before parallel writes.
+2. **Falsifiable verification:** Verify each `SUCCESS` with a concrete `VERIFY` check on the integrated snapshot; mark missing proof `UNKNOWN`.
+3. **2-strikes premise check:** After two failed hypotheses, test their shared premise before another fix attempt.
+4. **Trigger-based second opinion:** Escalate to the [teacher](references/teacher.md) (or an independent reviewer) only on real triggers — 2-strikes failures, high-risk/irreversible architectural or security/data boundaries with genuine ambiguity, or explicit user request. Skip it when main already has a clear, bounded solution.
 
-Default to direct assurance; use reviewed for material risk, uncertain acceptance
-or requested review. Checkpoint long or resumed work via
-[mission lifecycle](references/mission-lifecycle.md). For UI changes include
-[UI/UX acceptance](references/ui-ux.md) screenshot checkpoints before work.
+## Execute (delegated / strict)
 
-## Execute
-
-1. Read the host runtime for [Codex](references/runtimes-codex.md),
-   [OpenCode](references/runtimes-opencode.md) or [Copilot](references/runtimes-copilot.md).
-   Run `node scripts/resolve-profile.mjs` with host, role, route, task class,
-   complexity and run context. Infer worker `--signals` from paths and risks.
-   T3 uses `--host t3 --provider-host codex`. Use the full returned binding.
-   Load only returned components and relevant references. Exclude parent history.
-   Use Codebase Memory for structure and impact and Context7 for current API facts.
-2. Main alone dispatches the resolved worker or reviewer. Maximize parallel dispatch of ready independent workers up to the live host cap.
-   Settle interfaces and use
-   unique ownership and host-managed worktrees for parallel writes. Reconcile
-   ambiguous starts and close finished or replaced agents.
-3. Resume with new evidence and cumulative budgets. After two failed hypotheses,
-   test their shared premise before bounded recovery. Availability failures
-   follow [worker fallback](references/routing.md#worker-fallback). Workers
-   return [DONE or TEACHER_REQUEST](contracts/worker.md); track unfinished
-   criteria. Only main dispatches a teacher.
-4. Verify each SUCCESS on the integrated snapshot and repeat the impact check.
-   Reuse evidence only for unchanged task, revision, snapshot and check.
-   Review against original requirements with a counterexample. Respect forbidden
-   checks and mark missing proof UNKNOWN.
-5. Close with `usage.mjs attest` under the observed run ID, using the mission
-   accept payload when available. Record decisions, repair and usage
-   via [run context](references/run-context.md) and [telemetry](references/telemetry.md).
-   Use `usage.mjs teacher` for Astra spend and `usage.mjs operating --summary`
-   for [operating learning](references/operating-learning.md). Controlled
-   [research](references/autoresearch.md) is opt-in. Workers never modify AW or
-   delegate. Releases require explicit scope and project instructions.
+1. Read the host runtime ([Codex](references/runtimes-codex.md), [OpenCode](references/runtimes-opencode.md), or [Copilot](references/runtimes-copilot.md)) and run `node scripts/resolve-profile.mjs` with host, role, route, task class, complexity, and inferred `--signals` (on T3 add `--host t3 --provider-host codex`; when main runs Astra add `--main-model`). Load only returned components and relevant references; exclude parent history. Use Codebase Memory for structure/impact and Context7 for current API facts when useful and cheaper.
+2. Main alone dispatches resolved workers/reviewers, maximizing parallel dispatch of ready independent slices up to the live host cap. Give workers `OBJECTIVE`, numbered `SUCCESS`, `CONTEXT`, `PATHS`, `NON_GOALS`, `VERIFY`, settled decisions, and stop conditions (plus [UI/UX acceptance](references/ui-ux.md) for UI changes). Workers return [DONE or TEACHER_REQUEST](contracts/worker.md); only main dispatches a teacher.
+3. On a teacher trigger, initialize once with stable constraints (9,000 tokens / 5 rounds for `large`; 4,500 / 2 otherwise, excluding confirmed cache reads). Availability failures follow [worker fallback](references/routing.md#worker-fallback).
+4. Close delegated/strict runs with `usage.mjs attest` under the observed run ID, recording decisions via [run context](references/run-context.md), [telemetry](references/telemetry.md), `usage.mjs teacher`, and `usage.mjs operating --summary` ([operating learning](references/operating-learning.md)). Workers never modify AW or delegate.
 
 ## Completion summary and animatic
 
-After verification, write the final summary in Poteto style: lead with outcome
-and proof. Then run curated Hstack `animatic` on verified evidence for every
-completed task, including `assurance: "reviewed"`, user-visible UI changes,
-pull-request deliverables, and explicit user requests. Return the video path,
-report missing tools as a blocker and post only when authorized.
-Short direct non-UI work gets a concise ketchup-style outcome and proof.
+Read curated `../poteto-mode/poteto-core.md` once (else `../poteto-mode/SKILL.md`), relative to this skill or `poteto_style_reference`. Apply its outcome-first style to the final summary and mention up to two relevant `recommended_hstack_skills` when used. Curated Hstack `animatic` is **opt-in** only (explicit user request or requested PR/UI demo) — never mandatory on every task and never a blocker if tools are missing.

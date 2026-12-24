@@ -7,28 +7,31 @@ First match wins.
 |---|---|---|---|
 | `unclear_goal` | materially different outcomes remain plausible after the first prompt and available context | `human` | none |
 | `irreversible` | required authorization or material user choice is missing | `human` | none |
-| `architecture` | `MATERIAL_CHOICE` after inspecting viable alternatives, even when one is preferred | `teacher` | [`teacher.md`](teacher.md) |
-| `evidence_gap` | material `MISSING_DECISIVE`, `CONFLICTING`, or `EXHAUSTED` after a useful probe | `teacher` | [`teacher.md`](teacher.md) |
-| `hard_fix` | two distinct causal fixes failed and a material decision remains | `teacher` | [`teacher.md`](teacher.md) |
+| `architecture` | trigger-based escalation: `MATERIAL_CHOICE` on a high-risk or irreversible architectural, security, or data boundary with genuine ambiguity (or explicit user request) | `teacher` | [`teacher.md`](teacher.md) |
+| `evidence_gap` | trigger-based escalation: material `MISSING_DECISIVE`, `CONFLICTING`, or `EXHAUSTED` after a useful probe on a high-risk decision | `teacher` | [`teacher.md`](teacher.md) |
+| `hard_fix` | trigger-based escalation: two distinct causal fixes failed and a material decision remains | `teacher` | [`teacher.md`](teacher.md) |
 | `computer_use` | objective is operating a live GUI, app, or device | `computer-use` | [`workflows/computer-use.md`](../workflows/computer-use.md) |
 | `tiny_local` | self-contained answer or non-repository check in one verified step with no material choice | `direct` | none |
+| `bounded_local` | bounded single-slice repo edit or check with clear scope, low risk, and no parallel write slices | `direct` | none |
 | `completed_change` | independent validation required by risk, uncertainty or user | `review` | [`workflows/review.md`](../workflows/review.md) |
 | `diagnosed_bug` | root cause is evidenced and a bounded fix or test slice remains | `fix` | [`workflows/fix.md`](../workflows/fix.md) |
 | `known_change` | target state and verification are known, including multi-file edits | `implement` | [`workflows/implement.md`](../workflows/implement.md) |
 | `unknown_bug` | observable discrepancy has an unknown cause and requires investigation | `diagnose` | [`workflows/diagnose.md`](../workflows/diagnose.md) |
 | `read_only_map` | read-only discovery of structure, ownership, callers, or options | `explore` | [`workflows/explore.md`](../workflows/explore.md) |
 
-Default to delegation for `explore`, `diagnose`, `fix`, `implement`, and
-`review`. Send read-only discovery, multi-file edits, and isolated test or fix
-slices to scoped subagents. Assign independent verification to an independent
-reviewer. Main plans the scope, resolves ordinary technical decisions, integrates
-results and verifies acceptance. Prefer a direct step only when it meets
-`tiny_local` and the handoff would plainly cost more.
+Default to `direct` for `tiny_local` and `bounded_local` (bounded single-slice
+repo edits and self-contained checks with clear scope). Reserve delegation for
+`explore`, `diagnose`, `fix`, `implement`, and `review` when it is genuinely
+useful: ≥2 independent parallel write slices, large multi-file discovery or
+edits, context/cost-offload to the workhorse, or independent review for high
+risk (or in `$aw strict` mode). Main plans the scope, resolves ordinary
+technical decisions directly, integrates results, and verifies acceptance.
 
-Every repo task includes a workhorse impact check, including a one-file edit.
-Use the first assigned worker for this. A separate exploration turn is useful
-only if scope is unclear. Reuse verified scope evidence within an unchanged
-snapshot. A repo question needing fresh inspection goes to `explore`.
+Impact checks are scoped to the change: for bounded single-slice edits, main
+checks callers directly; for multi-slice or delegated repo tasks, the first
+assigned worker traces impact and reuses verified scope evidence within an
+unchanged snapshot. A repo question needing large read-only discovery goes to
+`explore`.
 
 UI implementation keeps its implement/fix/review route; computer-use covers only
 the live interaction phase. Apply [UI/UX acceptance](ui-ux.md) to the affected flow.
@@ -54,12 +57,10 @@ Set `task_class` to one of `bugfix`, `feature`, `refactor`, `diagnosis`, `review
 `research`, `ui`, `release`, `ops`, `docs`, `architecture`, or `unknown`. Choose
 the class from the task's objective and the route from the first matching signal above.
 
-After verification, write the final summary in Poteto style and use
-[curated Animatic](hstack.md#curated-animatic) for every completed task,
-including `assurance: "reviewed"`, user-visible UI changes, pull-request
-deliverables, or an explicit request. Hand the verified video to the user and
-report missing tools as a blocker. Short direct tasks also include a concise
-`ketchup`-style outcome and verification proof.
+After verification, write the final summary in Poteto style: lead with outcome
+and proof. [Curated Animatic](hstack.md#curated-animatic) is opt-in only — run
+it on explicit user request or for a requested PR/UI demo, never as a mandatory
+step on every task and never as a blocker if tools are missing.
 
 ## Delegation and early advice
 
