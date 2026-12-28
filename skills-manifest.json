@@ -222,6 +222,11 @@
       "tier": "core"
     },
     {
+      "name": "free-up",
+      "path": "skills/local/free-up",
+      "tier": "core"
+    },
+    {
       "name": "implicit-state-machine",
       "path": "skills/local/implicit-state-machine",
       "tier": "core"
