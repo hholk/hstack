@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+# Read-only health check for agents-md installation and shared MacBook services.
+# Never mutates files, never starts/stops services, never prints secret values.
+# Exit: 0 = no failures, 1 = at least one check failed.
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# In a linked worktree, the canonical checkout is the one that owns the Git directory.
+COMMON_DIR="$(git -C "$SCRIPT_DIR" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || echo "$SCRIPT_DIR/.git")"
+REPO_DIR="${AGENTS_MD_DIR:-$(dirname "$COMMON_DIR")}"
+HOME_DIR="${HOME:-$HOME}"
+failures=0
+warnings=0
+
+ok()   { printf 'ok      %s\n' "$*"; }
+warn() { printf 'warn    %s\n' "$*"; warnings=$((warnings + 1)); }
+fail() { printf 'fail    %s\n' "$*"; failures=$((failures + 1)); }
+info() { printf 'info    %s\n' "$*"; }
+
+echo "== Harness symlinks =="
+for f in \
+  "$HOME_DIR/.gemini/GEMINI.md" \
+  "$HOME_DIR/.codex/AGENTS.md" \
+  "$HOME_DIR/.claude/CLAUDE.md" \
+  "$HOME_DIR/.config/opencode/AGENTS.md" \
+  "$HOME_DIR/.hermes/profiles/coding/SOUL.md" \
+  "$HOME_DIR/.hermes/profiles/coding/AGENTS.md"; do
+  # -ef and cmp need no hash tool, and both fail when the canonical file is missing.
+  if [ -L "$f" ]; then
+    if [ "$f" -ef "$REPO_DIR/AGENTS.md" ]; then
+      ok "symlink $f -> $(readlink "$f")"
+    else
+      fail "symlink $f -> $(readlink "$f") (expected $REPO_DIR/AGENTS.md)"
+    fi
+  elif [ -e "$f" ]; then
+    if cmp -s "$f" "$REPO_DIR/AGENTS.md"; then
+      warn "$f is a copy of AGENTS.md (expected symlink; it will drift)"
+    else
+      fail "$f is a regular file that differs from AGENTS.md"
+    fi
+  else
+    if [[ "$f" == */.hermes/profiles/coding/* ]]; then
+      warn "missing optional $f (Hermes profile not present)"
+    elif [ ! -d "$(dirname "$f")" ]; then
+      warn "missing $f (that harness is not set up here)"
+    else
+      fail "missing $f"
+    fi
+  fi
+done
+
+if [ -e "$HOME_DIR/.codex/AGENTS.override.md" ]; then
+  fail "$HOME_DIR/.codex/AGENTS.override.md replaces the global rules in Codex"
+fi
+if [ -e "$HOME_DIR/AGENTS.md" ]; then
+  warn "$HOME_DIR/AGENTS.md is also loaded by Claude Code and OpenCode; it ranks below the global rules"
+fi
+
+echo "== macbook-services LaunchAgents =="
+if command -v launchctl >/dev/null 2>&1; then
+  for label in \
+    com.hholk.phonon-coreml \
+    com.hholk.phonon-tts \
+    com.hholk.phonon-tts-throughput \
+    com.hholk.shared-asr-fair-v1 \
+    com.hholk.local-searxng \
+    com.hholk.local-crawl4ai \
+    com.hholk.macbook-services-gateway \
+    com.hholk.macbook-services-tunnel; do
+    if launchctl list "$label" >/dev/null 2>&1; then
+      ok "LaunchAgent $label loaded"
+    else
+      warn "LaunchAgent $label not loaded (expected only on t3pro)"
+    fi
+  done
+else
+  info "launchctl unavailable on this host; skipped LaunchAgent checks"
+fi
+
+echo "== macbook-services sockets =="
+for sock in \
+  "$HOME_DIR/.local/state/phonon/tts.sock" \
+  "$HOME_DIR/.local/state/phonon/coreml.sock" \
+  "$HOME_DIR/.local/state/phonon/tts-throughput.sock" \
+  "$HOME_DIR/.local/state/shared-asr-isolated/asr-fair-v1.sock"; do
+  if [ -S "$sock" ]; then
+    ok "socket $sock"
+  else
+    warn "socket $sock not present (expected only on t3pro)"
+  fi
+done
+
+echo "== hholk-secrets =="
+if [ -f "$HOME_DIR/.local/bin/hholk-secrets" ] && [ -x "$HOME_DIR/.local/bin/hholk-secrets" ]; then
+  ok "installed $HOME_DIR/.local/bin/hholk-secrets"
+else
+  fail "missing executable $HOME_DIR/.local/bin/hholk-secrets"
+fi
+if [ -f "$REPO_DIR/bin/hholk-secrets" ]; then
+  if cmp -s "$REPO_DIR/bin/hholk-secrets" "$HOME_DIR/.local/bin/hholk-secrets" 2>/dev/null; then
+    ok "local hholk-secrets matches repo copy"
+  else
+    fail "local hholk-secrets differs from repo copy (run ./deploy.sh --local)"
+  fi
+fi
+
+echo "== Tool availability =="
+for tool in jdix mise cf cloudflared; do
+  if command -v "$tool" >/dev/null 2>&1; then
+    ok "$tool: $(command -v "$tool")"
+  else
+    warn "$tool not found in PATH"
+  fi
+done
+if command -v wrangler >/dev/null 2>&1; then
+  ok "wrangler: $(command -v wrangler)"
+else
+  info "wrangler not globally installed (optional; use the project's locked version: npx --no-install wrangler)"
+fi
+
+echo "== agents-md git status =="
+if git -C "$REPO_DIR" rev-parse --git-dir >/dev/null 2>&1; then
+  branch="$(git -C "$REPO_DIR" branch --show-current 2>/dev/null || echo detached)"
+  head="$(git -C "$REPO_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+  if [ -z "$(git -C "$REPO_DIR" status --porcelain)" ]; then
+    ok "$REPO_DIR clean on $branch @ $head"
+  else
+    fail "$REPO_DIR has uncommitted changes on $branch @ $head"
+    git -C "$REPO_DIR" status --short | sed 's/^/        /'
+  fi
+elif [ -f "$REPO_DIR/.deployed.sha256" ]; then
+  # Plain copy written by deploy.sh: compare it with what was deployed.
+  if (cd "$REPO_DIR" && if command -v sha256sum >/dev/null 2>&1; then sha256sum -c .deployed.sha256; else shasum -a 256 -c .deployed.sha256; fi) >/dev/null 2>&1; then
+    ok "$REPO_DIR matches the last deploy"
+  else
+    fail "$REPO_DIR was edited since the last deploy, or could not be checked"
+  fi
+else
+  fail "$REPO_DIR is neither a git repository nor a verified copy"
+fi
+
+echo "== Summary =="
+printf 'failures=%d warnings=%d\n' "$failures" "$warnings"
+[ "$failures" -eq 0 ]

@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Log line v1: one event, or one cumulative snapshot when `snap` is present",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "ts",
+    "sev",
+    "code",
+    "comp",
+    "ver",
+    "build",
+    "env",
+    "boot",
+    "outcome"
+  ],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "ts": {
+      "type": "string",
+      "pattern": "\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z"
+    },
+    "sev": {
+      "enum": [
+        "debug",
+        "info",
+        "warn",
+        "error",
+        "fatal"
+      ]
+    },
+    "code": {
+      "type": "string",
+      "pattern": "[a-z][a-z0-9_]{1,31}(\\.[a-z][a-z0-9_]{1,31}){1,2}"
+    },
+    "comp": {
+      "type": "string",
+      "pattern": "[a-z][a-z0-9_-]{0,31}"
+    },
+    "ver": {
+      "type": "string",
+      "pattern": "[0-9A-Za-z.+_-]{1,40}"
+    },
+    "build": {
+      "type": "string",
+      "pattern": "[0-9a-f]{7,40}(-dirty)?"
+    },
+    "env": {
+      "enum": [
+        "local",
+        "dev",
+        "test",
+        "staging",
+        "prod"
+      ]
+    },
+    "boot": {
+      "type": "string",
+      "pattern": "b_[0-9a-f]{12}",
+      "description": "Random per process start; scopes cumulative counters."
+    },
+    "corr": {
+      "type": "string",
+      "pattern": "r_[0-9a-f]{16}",
+      "description": "Random per request; never derived from a user, account or content."
+    },
+    "outcome": {
+      "enum": [
+        "ok",
+        "error",
+        "timeout",
+        "rejected",
+        "cancelled",
+        "degraded"
+      ]
+    },
+    "dur_ms": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 86400000,
+      "description": "From a monotonic clock."
+    },
+    "err": {
+      "enum": [
+        "validation",
+        "auth",
+        "timeout",
+        "unavailable",
+        "rate_limited",
+        "conflict",
+        "data",
+        "resource",
+        "dependency",
+        "bug"
+      ]
+    },
+    "fp": {
+      "type": "string",
+      "pattern": "[0-9a-f]{12}",
+      "description": "Hash of exception type and code location; never of its message."
+    },
+    "retry": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20
+    },
+    "ctx": {
+      "type": "object",
+      "maxProperties": 8,
+      "propertyNames": {
+        "pattern": "[a-z][a-z0-9_]{0,31}"
+      },
+      "additionalProperties": {
+        "type": [
+          "number",
+          "boolean",
+          "string"
+        ],
+        "maxLength": 32
+      }
+    },
+    "snap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "since",
+        "counts",
+        "hist",
+        "drops",
+        "final",
+        "ctx_rejected",
+        "corr_missing"
+      ],
+      "properties": {
+        "since": {
+          "type": "string",
+          "pattern": "\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z"
+        },
+        "counts": {
+          "type": "object",
+          "maxProperties": 1000,
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "hist": {
+          "type": "object",
+          "maxProperties": 200,
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 15,
+            "maxItems": 15,
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "drops": {
+          "type": "object",
+          "maxProperties": 16,
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "final": {
+          "type": "boolean",
+          "description": "True only for the snapshot written at clean exit. Without it, counts are a lower bound."
+        },
+        "ctx_rejected": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Values refused by the registry; the events themselves were kept."
+        },
+        "corr_missing": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Events without a valid request ID on codes whose registry entry says `corr: true`."
+        }
+      }
+    }
+  }
+}

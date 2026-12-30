@@ -3,6 +3,9 @@
 - `skills/` is generated from the upstream repositories by
   `scripts/sync-upstreams.sh`. Make new upstream changes there, then review the
   generated diff. Put independent skills under `skills/local/`.
+- `agents-md/` bundles the global harness rules (`AGENTS.md`, reference docs,
+  and `deploy.sh`) so `hstack` is the single source for both skills and global
+  rules; optimize it continuously via `skills/local/efficient-agents-md/`.
 - `skills/tdd/SKILL.md` is curated; source versions are retained in
   `curation/sources/` for review during upstream updates.
 - `skills/engineering/ask-matt/SKILL.md` keeps the local `/retro` follow-up;

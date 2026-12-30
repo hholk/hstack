@@ -1,0 +1,47 @@
+{
+  "asr.transcribe": {
+    "sev": "info",
+    "ctx": {
+      "backend": [
+        "fair_v1",
+        "coreml"
+      ],
+      "audio_s": {
+        "min": 0,
+        "max": 86400
+      },
+      "cache_hit": "bool",
+      "queue_depth": {
+        "min": 0,
+        "max": 10000
+      }
+    }
+  },
+  "http.request": {
+    "sev": "info",
+    "corr": true,
+    "ctx": {
+      "route": [
+        "health",
+        "search",
+        "crawl",
+        "other"
+      ],
+      "status": {
+        "min": 100,
+        "max": 599
+      }
+    }
+  },
+  "store.write": {
+    "sev": "info",
+    "ctx": {
+      "cause": [
+        "disk_full",
+        "locked",
+        "corrupt",
+        "other"
+      ]
+    }
+  }
+}
