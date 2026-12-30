@@ -227,6 +227,11 @@
       "tier": "core"
     },
     {
+      "name": "efficient-agents-md",
+      "path": "skills/local/efficient-agents-md",
+      "tier": "core"
+    },
+    {
       "name": "free-up",
       "path": "skills/local/free-up",
       "tier": "core"
