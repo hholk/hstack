@@ -50,6 +50,10 @@ depth, seams, adapters, and locality.
   code does (`expect(add(a, b)).toBe(a + b)`), so it passes by construction.
   Expected values come from an independent source such as a literal, worked
   example, or specification.
+- **Mock drift**: a boundary mock returns, raises, or writes something the real
+  dependency never would, so the test passes against behavior that does not
+  exist. Derive mock behavior from an independent source of truth such as a
+  recorded response, the dependency's docs or types, or a contract test.
 - **Horizontal slicing**: writing all tests first, then all implementation.
   Bulk tests verify imagined behavior. Work in vertical slices so each test
   responds to what the previous cycle taught you.
