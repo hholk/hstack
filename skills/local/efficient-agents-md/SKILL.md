@@ -12,7 +12,7 @@ Continuously tighten `agents-md`, `hstack` skills, and harness/router settings f
 Run a single read-only script covering the target window (default: last 24 hours; override if specified):
 
 - **T3 Code (`~/.t3/userdata/statev2.sqlite`, `mode=ro`):** top sessions by **uncached input + output** (never rank by raw cached totals alone), turn count, compactions, interrupts, failed commands, and sleep/polling loops.
-- **Router (`~/.codex/codex-router/usage-events.jsonl`):** real `$` cost breakdown by model/provider, `promptPrefixHash` cache-miss clusters (large requests with low cache hit), `402`/`502`/`modelNotFound` bursts, and max context per call.
+- **Router (`~/.codex/codex-router/usage-events.jsonl`):** real `$` cost breakdown by model/provider, `promptPrefixHash` cache-miss clusters (large requests with low cache hit, including `imageReferencesSeen`-driven cache invalidation), `402`/`502`/`modelNotFound` bursts, and max context per call.
 
 Write compact digests to a scratch folder. If no material cost spike, cache-miss cluster, or recurring waste pattern exists in the window, stop and report `NO_ACTION`.
 
@@ -22,7 +22,7 @@ Write compact digests to a scratch folder. If no material cost spike, cache-miss
 
 Follow [`deepseek-crew`](../deepseek-crew/SKILL.md):
 
-- Dispatch parallel `deepseek-v4-1-flash-1214-unrestricted` workers (`opencode` primary, `codex`/`codex_router` fallback, `isolation: "shared"`) — one worker per top waste session or cache-miss cluster.
+- Dispatch parallel `deepseek-v4-1-flash-1214-unrestricted` workers (`opencode` primary, `codex`/`codex_router` fallback, `isolation: "shared"`) — one worker per top waste session or cache-miss cluster. If both `opencode` and `codex` fail with `402` / spend-limit exceeded, complete the read-only forensic extraction directly via one deterministic script and record the `402` blocker in the closeout approval checklist (never silently switch to an unrequested model).
 - Each worker returns: root cause with exact command/event counts, why the model or harness drifted, and a concrete candidate fix.
 - **Done when:** every targeted session/cluster has an evidence-backed root cause.
 
