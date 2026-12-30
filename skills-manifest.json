@@ -222,6 +222,11 @@
       "tier": "core"
     },
     {
+      "name": "deepseek-crew",
+      "path": "skills/local/deepseek-crew",
+      "tier": "core"
+    },
+    {
       "name": "free-up",
       "path": "skills/local/free-up",
       "tier": "core"

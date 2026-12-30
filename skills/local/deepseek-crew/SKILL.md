@@ -1,0 +1,61 @@
+---
+name: deepseek-crew
+description: Lead-driven parallel execution with deepseek-v4-1-flash-1214-unrestricted workers in the most efficient harness. Use when Opus, Astra, or Neon should own architecture and quality while offloading implementation, research, refactoring, or batch work to parallel DeepSeek unrestricted workers.
+---
+
+The Lead model (Opus, Astra, Neon — whichever runs this skill) owns **design, invariants, and quality**. Parallel `deepseek-v4-1-flash-1214-unrestricted` workers own **execution**. Lead steers tightly and verifies; workers do the heavy lifting.
+
+## Harness selection
+
+Call `orchestrator_capabilities` once per thread (pass `search: "deepseek"`). Pick the highest-ranked available target:
+
+1. **Primary (`opencode`):** `providerInstanceId: "opencode"`, `model: "venice/deepseek-v4-1-flash-1214-unrestricted"`, `options: { variant: "high" }` — lowest failure rate, highest cache hit rate, lowest token overhead.
+2. **Fallback (`codex` / `codex_router`):** `providerInstanceId: "codex"` (or `"codex_router"` on remote hosts where `opencode` is disabled), `model: "venice-responses/deepseek-v4-1-flash-1214-unrestricted"`, `options: { reasoningEffort: "high" }`.
+3. Skip `claude-codex-router` for DeepSeek workers (4× token overhead, highest failure rate).
+
+## Workflow
+
+### 1. Scout, decide, and partition (Lead — multi-turn)
+
+- Take as many turns as needed to build a **clear picture** before locking decisions or writing implementation briefs.
+- Offload fact-finding to parallel DeepSeek scouts (`isolation: "shared"`): codebase maps, call paths, edge cases, option trade-offs, log/repro evidence, or spike comparisons. If the first round leaves gaps, run another targeted scout round before deciding.
+- Once the picture is clear, the Lead owns the call: lock down architecture, data shapes, invariants, and acceptance checks, then partition into independent slices with **disjoint file ownership**.
+- **Done when:** decisions are grounded in verified evidence, and every slice has a clear owner, target files, and a binary verification command.
+
+### 2. Fan out in parallel (DeepSeek workers)
+
+- Launch all independent slices in one turn with `delegate_task` (`mode: "async"`). Parallelize freely across all independent slices; do not serialize independent work.
+- **Isolation:**
+  - Read-only research, audits, log analysis → `isolation: "shared"`.
+  - Parallel code writers → `isolation: "worktree"` (one writer per worktree) unless file ownership is strictly disjoint and no shared build/test lock conflicts.
+- End your turn after dispatching async workers and wait reactively for completions.
+- **Done when:** every planned slice is dispatched with a complete brief.
+
+### 3. Brief contract
+
+Every worker starts with zero parent context. Write each brief using this exact structure:
+
+```markdown
+## Goal & Scope
+<1–2 sentences: exact task and owned files/paths>
+
+## Design & Invariants
+<Exact types, interfaces, constraints, and non-negotiables from the Lead>
+
+## Execution Rules
+- Work directly; spawn zero subagents.
+- Go straight to exact files or `search_graph`/`get_code_snippet`; write one reusable script for repetitive data/check work.
+- Keep tool output bounded: redirect large logs (>10 KB) to a file and inspect targeted slices while preserving exit codes.
+- After 3 failed attempts on the same root cause, stop and report the exact blocker with evidence.
+
+## Verification & Deliverable
+- Run: `<exact test / typecheck / build command>`
+- Return: concise `CHANGES / VERIFICATION / CONCERNS` with file paths, check output, and commit SHA (if worktree).
+```
+
+### 4. Quality gate and integration (Lead)
+
+- Inspect every worker's actual diff, commit, or artifact against your design and invariants — never trust a summary alone.
+- **Integrate:** cherry-pick or merge verified worktree commits; apply tiny 1–3 line polish yourself.
+- **Rework:** for real defects or missed invariants, send a targeted follow-up to that worker (`t3_thread_send`) or spawn a fresh worker with the exact delta — keep bulk rewriting off the Lead.
+- **Final check:** run the integrated end-to-end verification after all slices land, then report `CHANGES / NOT TOUCHED / CONCERNS`.
