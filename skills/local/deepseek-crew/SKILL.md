@@ -12,6 +12,7 @@ Call `orchestrator_capabilities` once per thread (pass `search: "deepseek"`). Pi
 1. **Primary (`opencode`):** `providerInstanceId: "opencode"`, `model: "venice/deepseek-v4-1-flash-1214-unrestricted"`, `options: { variant: "high" }` — lowest failure rate, highest cache hit rate, lowest token overhead.
 2. **Fallback (`codex` / `codex_router`):** `providerInstanceId: "codex"` (or `"codex_router"` on remote hosts where `opencode` is disabled), `model: "venice-responses/deepseek-v4-1-flash-1214-unrestricted"`, `options: { reasoningEffort: "high" }`.
 3. Skip `claude-codex-router` for DeepSeek workers (4× token overhead, highest failure rate).
+4. If both `opencode` and `codex` fail with `402` / spend-limit exceeded, stop retrying DeepSeek workers, report the billing blocker explicitly, and never silently switch to `claude-codex-router` or an unrequested model.
 
 ## Workflow
 
@@ -45,7 +46,8 @@ Every worker starts with zero parent context. Write each brief using this exact 
 ## Execution Rules
 - Work directly; spawn zero subagents.
 - Go straight to exact files or `search_graph`/`get_code_snippet`; write one reusable script for repetitive data/check work.
-- Keep tool output bounded: redirect large logs (>10 KB) to a file and inspect targeted slices while preserving exit codes.
+- Keep tool output bounded: redirect large logs (>10 KB) and wide diffs to a file and inspect targeted slices while preserving exit codes (never hide exit codes behind `| head`/`| tail` without `pipefail`, and avoid `pkill`/`sleep` server-restart loops).
+- For image- or video-frame-heavy tasks, run OCR/metadata extraction in one script first and composite frames into contact-sheet grids (e.g. 2×2/3×3) instead of sequential single-frame `view_image` calls that bloat context and invalidate prompt caching.
 - After 3 failed attempts on the same root cause, stop and report the exact blocker with evidence.
 
 ## Verification & Deliverable
