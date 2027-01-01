@@ -47,8 +47,8 @@ Every worker starts with zero parent context. Write each brief using this exact 
 - Work directly; spawn zero subagents.
 - Go straight to exact files or `search_graph`/`get_code_snippet`; write one reusable script for repetitive data/check work.
 - Keep tool output bounded: redirect large logs (>10 KB) and wide diffs to a file and inspect targeted slices while preserving exit codes (never hide exit codes behind `| head`/`| tail` without `pipefail`).
-- Isolate image-heavy visual checks (`view_image`, screenshots) into a short dedicated worker or final pass so retained images do not invalidate prompt caching across long coding loops.
-- Keep repeatable browser/E2E checks in one script rather than patching ad-hoc `/tmp` scripts or restarting dev servers in a shell loop.
+- Isolate image-heavy visual checks (`view_image`, screenshots) into a short dedicated worker or final pass; for image- or video-frame-heavy tasks, run OCR/metadata extraction in one script first and composite frames into contact-sheet grids (e.g. 2×2/3×3) instead of sequential single-frame `view_image` calls that bloat context and invalidate prompt caching.
+- Keep repeatable browser/E2E checks in one script rather than patching ad-hoc `/tmp` scripts or running `pkill`/`sleep` dev-server restart loops.
 - After 3 failed attempts on the same root cause, stop and report the exact blocker with evidence.
 
 ## Verification & Deliverable
