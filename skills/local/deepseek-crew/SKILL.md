@@ -20,6 +20,7 @@ Call `orchestrator_capabilities` once per thread (pass `search: "deepseek"`). Pi
 
 - Take as many turns as needed to build a **clear picture** before locking decisions or writing implementation briefs.
 - Offload fact-finding to parallel DeepSeek scouts (`isolation: "shared"`): codebase maps, call paths, edge cases, option trade-offs, log/repro evidence, or spike comparisons. If the first round leaves gaps, run another targeted scout round before deciding.
+- Keep the Lead in plan/challenge/verify mode across follow-up turns too: offload bulk multi-command investigation, DB/log forensics, and large edits to workers or a single bounded script instead of running inline command loops on an expensive Lead model.
 - Once the picture is clear, the Lead owns the call: lock down architecture, data shapes, invariants, and acceptance checks, then partition into independent slices with **disjoint file ownership**.
 - **Done when:** decisions are grounded in verified evidence, and every slice has a clear owner, target files, and a binary verification command.
 
@@ -29,7 +30,7 @@ Call `orchestrator_capabilities` once per thread (pass `search: "deepseek"`). Pi
 - **Isolation:**
   - Read-only research, audits, log analysis → `isolation: "shared"`.
   - Parallel code writers → `isolation: "worktree"` (one writer per worktree) unless file ownership is strictly disjoint and no shared build/test lock conflicts.
-- End your turn after dispatching async workers and wait reactively for completions.
+- End your turn after dispatching async workers and wait reactively for completions — never poll `task_status`.
 - **Done when:** every planned slice is dispatched with a complete brief.
 
 ### 3. Brief contract
@@ -45,8 +46,9 @@ Every worker starts with zero parent context. Write each brief using this exact 
 
 ## Execution Rules
 - Work directly; spawn zero subagents.
-- Go straight to exact files or `search_graph`/`get_code_snippet`; write one reusable script for repetitive data/check work.
-- Keep tool output bounded: redirect large logs (>10 KB) and wide diffs to a file and inspect targeted slices while preserving exit codes (never hide exit codes behind `| head`/`| tail` without `pipefail`).
+- Go straight to exact files or `search_graph`/`get_code_snippet`; check `--help`/schema once before unfamiliar CLIs; write one reusable script for repetitive data/check work.
+- Background long or potentially hanging commands (package upgrades, full-disk scans, benchmarks, remote transfers) with a log file and preflight remote peers rather than letting a foreground timeout SIGTERM mid-mutation.
+- Keep tool output bounded: redirect large logs, `curl`/API dumps (>10 KB), and wide diffs to a file and inspect targeted slices while preserving exit codes (never hide exit codes behind `| head`/`| tail` without `pipefail`).
 - Isolate image-heavy visual checks (`view_image`, screenshots) into a short dedicated worker or final pass; for image- or video-frame-heavy tasks, run OCR/metadata extraction in one script first and composite frames into contact-sheet grids (e.g. 2×2/3×3) instead of sequential single-frame `view_image` calls that bloat context and invalidate prompt caching.
 - Keep repeatable browser/E2E checks in one script rather than patching ad-hoc `/tmp` scripts or running `pkill`/`sleep` dev-server restart loops.
 - After 3 failed attempts on the same root cause, stop and report the exact blocker with evidence.
