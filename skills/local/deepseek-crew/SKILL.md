@@ -48,7 +48,7 @@ Every worker starts with zero parent context. Write each brief using this exact 
 - Work directly; spawn zero subagents.
 - Go straight to exact files or `search_graph`/`get_code_snippet`; check `--help`/schema once before unfamiliar CLIs; write one reusable script for repetitive data/check work.
 - Background long or potentially hanging commands (package upgrades, full-disk scans, benchmarks, remote transfers) with a log file and preflight remote peers rather than letting a foreground timeout SIGTERM mid-mutation.
-- Keep tool output bounded: redirect large logs, `curl`/API dumps (>10 KB), and wide diffs to a file and inspect targeted slices while preserving exit codes (never hide exit codes behind `| head`/`| tail` without `pipefail`).
+- Keep tool output bounded: redirect large logs, JSONL/transcripts, `curl`/API dumps (>10 KB), multi-file reads, and wide diffs to a file and inspect targeted slices (project compact fields in MCP/`execute` calls; never hide exit codes behind `| head`/`| tail` without `pipefail`, and never pull other agents' session logs into context).
 - Isolate image-heavy visual checks (`view_image`, screenshots) into a short dedicated worker or final pass; for image- or video-frame-heavy tasks, run OCR/metadata extraction in one script first and composite frames into contact-sheet grids (e.g. 2×2/3×3) instead of sequential single-frame `view_image` calls that bloat context and invalidate prompt caching.
 - Keep repeatable browser/E2E checks in one script rather than patching ad-hoc `/tmp` scripts or running `pkill`/`sleep` dev-server restart loops.
 - After 3 failed attempts on the same root cause, stop and report the exact blocker with evidence.
