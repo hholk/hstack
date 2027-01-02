@@ -11,8 +11,8 @@ Continuously tighten `agents-md`, `hstack` skills, and harness/router settings f
 
 Run a single read-only script covering the target window (default: last 24 hours; override if specified):
 
-- **T3 Code (`~/.t3/userdata/statev2.sqlite`, `mode=ro`):** top sessions by **uncached input + output** (never rank by raw cached totals alone), turn count, compactions, interrupts, failed commands, `view_image` call volume, oversized MCP/tool payloads (`>30 KB`), and sleep/polling loops.
-- **Router (`~/.codex/codex-router/usage-events.jsonl`):** real `$` cost breakdown by model/provider, `promptPrefixHash` cache-miss clusters (large requests with low cache hit, including `imageReferencesSeen`/`imageReferencesDropped` prefix invalidation), `402`/`500`/`502`/`modelNotFound`/`emptyCompletionUnrepairable` bursts, and max context per call.
+- **T3 Code (`~/.t3/userdata/statev2.sqlite`, `mode=ro`):** top sessions by **uncached input + output** (never rank by raw cached totals alone; also report `cacheCreationTokens` and turns with `usageStatus: unavailable` so real spend is not hidden), turn count, compactions, interrupts, failed commands, `view_image` / CUA screenshot volume, oversized MCP/`execute`/command payloads (`>30 KB`), and sleep/polling loops.
+- **Router (`~/.codex/codex-router/usage-events.jsonl`):** real `$` cost breakdown by model/provider, `promptPrefixHash` cache-miss clusters (large requests with low cache hit, including `imageReferencesSeen`/`imageReferencesDropped` prefix invalidation, separating `thread/sample` automation calls from user turns), `402`/`500`/`502`/`modelNotFound`/`emptyCompletionUnrepairable` bursts, and max context per call.
 
 Write compact digests to a scratch folder. If no material cost spike, cache-miss cluster, or recurring waste pattern exists in the window, stop and report `NO_ACTION`.
 
