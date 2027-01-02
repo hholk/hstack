@@ -102,8 +102,15 @@ def main() -> None:
     if (skill / "LICENSE").read_bytes() != (root / "LICENSES" / "automatic-workflow-MIT.txt").read_bytes():
         raise SystemExit("AW license notice differs from the vendored license")
 
+    all_skill_files = sorted((root / "skills").rglob("SKILL.md"))
+    skill_dirs = {path.parent for path in all_skill_files}
+    top_level_skills = [
+        path
+        for path in all_skill_files
+        if not any(ancestor in skill_dirs for ancestor in path.parent.parents)
+    ]
     names: dict[str, Path] = {}
-    for path in sorted((root / "skills").rglob("SKILL.md")):
+    for path in top_level_skills:
         frontmatter = re.match(r"---\n(.*?)\n---(?:\n|$)", path.read_text(encoding="utf-8"), re.DOTALL)
         match = re.search(r"(?m)^name:[ \t]*([^\n]+)$", frontmatter[1]) if frontmatter else None
         if not match:

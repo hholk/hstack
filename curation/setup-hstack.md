@@ -28,7 +28,7 @@ global setup.
    unless the user asks.
 5. Verify with `npx skills list -a <agent>` and report the target and scope.
 
-Keep AW, `poteto-mode` and `animatic` in the same Hstack installation. AW v8
+Keep AW, `poteto-mode` and `animatic` in the same Hstack installation. AW v9
 loads `poteto-mode/poteto-core.md` for style and judgment. Explicit
 `/poteto-mode` still loads the full skill. Keep Animatic's `MEDIA.md` and
 `scripts/build-media.mjs` with its skill.
@@ -75,7 +75,8 @@ and `--catalog` for a different catalog.
 ## Already-bundled upstreams
 
 hstack vendors upstream skill repositories (pinned in `UPSTREAMS.lock.json`:
-`pstack`, `mattpocock/skills`, `Leonxlnx/taste-skill`, `hholk/automatic-workflow`).
+`pstack`, `mattpocock/skills`, `Leonxlnx/taste-skill`, `hholk/automatic-workflow`,
+and `benjitaylor/skills` (`stageshow`)).
 Every skill of those upstreams ships inside hstack.
 
 So a host that also installs one of them separately holds each of those skills

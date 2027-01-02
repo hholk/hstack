@@ -62,6 +62,10 @@ def make_fixture(root: Path) -> tuple[Path, Path, Path, Path, Path]:
     write(matt / "LICENSE", "matt license\n")
     write(taste / "LICENSE", "taste license\n")
     write(taste / "skills/taste-skill/SKILL.md", "---\nname: design-taste-frontend\n---\n")
+    write(
+        taste / "skills/taste-skill/subskills/brand-mark/SKILL.md",
+        "---\nname: taste-brand-mark\n---\n# Brand mark\n",
+    )
     write(aw / "LICENSE", "aw license\n")
     write(aw / "SKILL.md", "---\nname: aw\n---\n# AW v5\n")
     write(aw / "agents/openai.yaml", 'interface:\n  display_name: "AW v5"\n')
@@ -214,6 +218,9 @@ class BuildSkillsTest(unittest.TestCase):
             self.assertEqual(entries["poteto-mode"]["tier"], "core")
             self.assertEqual(entries["animatic"]["tier"], "core")
             self.assertEqual(entries["custom"]["tier"], "core")
+            self.assertIn("design-taste-frontend", entries)
+            self.assertNotIn("taste-brand-mark", entries)
+            self.assertTrue((root / "skills/taste-skill/subskills/brand-mark/SKILL.md").is_file())
             self.assertEqual(len(entries), json.loads((root / "UPSTREAMS.lock.json").read_text())["skill_count"])
             self.assertFalse((root / "skills/in-progress/animatic").exists())
             self.assertTrue((root / "skills/animatic/scripts/build-media.mjs").is_file())

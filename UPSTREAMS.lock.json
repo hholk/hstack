@@ -3,7 +3,7 @@
     {
       "name": "pstack",
       "repository": "https://github.com/backnotprop/pstack",
-      "commit": "dc8edf6e5e0dcff3bfd5ab6e4390916df0ad0c44"
+      "commit": "b5c32a3cc6cf2cefbaf1e5c35b933d614635ad5f"
     },
     {
       "name": "matt-pocock-skills",
@@ -32,5 +32,5 @@
       "commit": "71009050da79506823464512ee76d71bbc014ce1"
     }
   ],
-  "skill_count": 123
+  "skill_count": 108
 }

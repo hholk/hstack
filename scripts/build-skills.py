@@ -214,9 +214,20 @@ def curate_poteto_core(root: Path) -> None:
     (root / "skills/poteto-mode/poteto-core.md").write_text(digest, encoding="utf-8")
 
 
+def iter_skill_files(skills_root: Path) -> list[Path]:
+    """Return top-level SKILL.md files, excluding subskills nested inside another skill."""
+    all_files = sorted(skills_root.rglob("SKILL.md"))
+    skill_dirs = {path.parent for path in all_files}
+    return [
+        path
+        for path in all_files
+        if not any(ancestor in skill_dirs for ancestor in path.parent.parents)
+    ]
+
+
 def write_skill_manifest(root: Path) -> int:
     entries = {}
-    for skill_file in sorted((root / "skills").rglob("SKILL.md")):
+    for skill_file in iter_skill_files(root / "skills"):
         text = skill_file.read_text(encoding="utf-8")
         match = re.search(r"(?m)^name:\s*([^\n]+)$", text)
         if not match:
