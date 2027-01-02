@@ -260,3 +260,18 @@ test("AW v9 uses tiered opt-in orchestration, direct bounded edits, and trigger-
   assert.match(read("references/runtimes-codex.md"), /providerInstanceId:\s*"antigravity".*gemini-4-neon.*thought_level:\s*"high"/is)
   assert.match(read("references/runtimes-opencode.md"), /never\s+`opencode\/deepseek-v4\.1-flash-free`/is)
 })
+
+test("documents spec-to-tickets workflow routed to the default DeepSeek unrestricted worker", () => {
+  const skill = read("SKILL.md")
+  const tickets = read("workflows/tickets.md")
+  const routing = read("references/routing.md")
+  assert.match(skill, /workflows\/tickets\.md/)
+  assert.match(routing, /workflows\/tickets\.md/)
+  assert.match(tickets, /grill-with-docs/)
+  assert.match(tickets, /to-spec/)
+  assert.match(tickets, /to-tickets/)
+  assert.match(tickets, /venice\/deepseek-v4-1-flash-1214-unrestricted/)
+  assert.match(tickets, /venice-responses\/deepseek-v4-1-flash-1214-unrestricted/)
+  assert.match(tickets, /isolation: "worktree"/)
+  assert.match(tickets, /h-code-review/)
+})

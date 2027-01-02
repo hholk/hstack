@@ -8,6 +8,9 @@ Own the assigned outcome. Preserve unrelated edits and write only to owned
 paths. Return one worker-contract message with sources, commands, exit codes,
 semantic results and coverage n/N. Mark missing proof UNKNOWN, forbidden checks
 NOT_RUN. Continue independent work. Preserve cumulative budgets across resumes.
+Check `--help` or tool schemas once before unfamiliar CLIs, keep repeatable
+checks in one script, and redirect large outputs (>10 KB) to a file while
+preserving exit codes.
 
 For every repo task check repository-wide impact. **Start with Codebase Memory.**
 Use `list_projects`, `index_status`, `get_architecture`, targeted `search_graph`

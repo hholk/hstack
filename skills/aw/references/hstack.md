@@ -66,3 +66,6 @@ Use [operating learning](operating-learning.md) for drift and one reversible tri
 
 Respect invocation rules for repeat mistakes (`correct`, `principle-encode-lessons-in-structure`),
 tool friction (`h-retro`) and judgment gaps (`reflect` on explicit user request).
+For the full spec-to-tickets flow (`grill-with-docs` → `to-spec` → `to-tickets` →
+default DeepSeek 1214 Unrestricted worker frontier → `h-code-review`), see
+[tickets](../workflows/tickets.md).

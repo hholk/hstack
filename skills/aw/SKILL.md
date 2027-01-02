@@ -14,6 +14,10 @@ Default workhorse: Venice DeepSeek V4.1 Flash 1214 Unrestricted (never free mirr
 - **Default (`lite` / on-demand):** Handle bounded single-slice repo edits and self-contained checks directly (`direct`). Escalate to AW delegation only when genuinely useful: ≥2 independent parallel write slices, context/cost-offload to the workhorse, large multi-file discovery/edits, or independent review for high risk. Use [routing](references/routing.md) to pick a route.
 - **Strict (`$aw strict`, large multi-slice, or audited runs):** Run the full pipeline below with `resolve-profile.mjs`, frozen v2 briefs, [execution gates](references/execution-v5.md), [mission lifecycle](references/mission-lifecycle.md) checkpoints, and full telemetry.
 
+## Spec-to-tickets workflow
+
+For new project slices or multi-ticket features, follow [tickets](workflows/tickets.md): run `grill-with-docs` (or `grill-me`) → `domain-modeling`/`codebase-design` (when needed) → `to-spec` → `to-tickets` in one unbroken main session, dispatch each ready ticket frontier in parallel to the default DeepSeek 1214 Unrestricted worker (fresh context, disjoint `PATHS`, `isolation: "worktree"`), integrate and verify on main, then close with `h-code-review`.
+
 ## Four core invariants
 
 1. **Parallel write safety:** Settle interfaces first; enforce unique path ownership and host-managed worktrees before parallel writes.

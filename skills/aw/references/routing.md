@@ -24,8 +24,12 @@ repo edits and self-contained checks with clear scope). Reserve delegation for
 `explore`, `diagnose`, `fix`, `implement`, and `review` when it is genuinely
 useful: ≥2 independent parallel write slices, large multi-file discovery or
 edits, context/cost-offload to the workhorse, or independent review for high
-risk (or in `$aw strict` mode). Main plans the scope, resolves ordinary
-technical decisions directly, integrates results, and verifies acceptance.
+risk (or in `$aw strict` mode). For multi-ticket features or new project
+workflows (`grill` → `to-spec` → `to-tickets` → parallel DeepSeek worker
+execution → `h-code-review`), follow
+[`workflows/tickets.md`](../workflows/tickets.md). Main plans the scope,
+resolves ordinary technical decisions directly, integrates results, and verifies
+acceptance.
 
 Impact checks are scoped to the change: for bounded single-slice edits, main
 checks callers directly; for multi-slice or delegated repo tasks, the first
